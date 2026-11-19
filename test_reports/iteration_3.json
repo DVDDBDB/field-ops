@@ -1,0 +1,42 @@
+{
+  "summary": "Phase 3 (Customers & Site Visits) tested. Backend: new pytest suite test_fieldpilot_phase3.py has 28 tests and all 28 pass. They cover customers CRUD/meta, sites/contacts, scoping (FE/SUP/RM/Admin, 403 out of scope, 404 cross-company), categories, meetings Fixed/Flexible and the 409 overlap plus confirm, FE scheduling for someone else 403, arrival check-in gate, far arrival and arrival with a reason (flag), departure, report validation, 409 on resubmit, manager report edit plus audit, files (object storage, 413, voice 601s, Bearer, signed link, bad/expired sig 403, no auth 401, other FE 403), follow-ups (my/team/overdue/done/past date), visit history, missed visit with grace 0 feeding Exceptions, and places 503. Regression: Phase 1 30/30 pass. Phase 2: 25/27 passed before the 300s tool timeout killed the run; the remaining 2 plus the retest file could only be run on their own, out of order, where 4/7 pass and 3 fail because they depend on state from earlier tests. Frontend (375x667, Expo web): FE flows all work. CRITICAL: managers (Supervisor/RM/Admin) cannot open the Customers, Visits or Organization screens. Taps on those shortcuts and direct URLs send them back to /home.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "POST /api/files (kind=voice)", "issue": "The 10-min limit is only enforced when the client sends duration_s, which is optional. A voice upload without duration_s skips the limit; the only cap is 30MB."},
+      {"endpoint": "DELETE /api/customers/{cid}/sites/{sid}", "issue": "The upcoming-meeting check counts meetings by site_id only. It is not scoped by company_id or customer_id. Low risk because site ids are random."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "app/(app)/(tabs)/_layout.tsx (manager shortcuts)", "issue": "With expo-router 58, Tabs.Screen href:null makes a route unreachable: navigating to it redirects to the initial tab (documented change in the SDK 58 changelog, expo/expo#52649). As a result, shortcut-customers, shortcut-visits and shortcut-organization on Supervisor/RM/Admin home do nothing; they stay on /home. Direct /customers also redirects to /home. Managers cannot reach the Customers list, the Visits List/Calendar/Map with the employee filter, or Org. This is also a Phase 1 regression for Org.", "testID": "shortcut-customers, shortcut-visits, shortcut-organization", "priority": "CRITICAL"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Customer detail", "issues": ["The tap-to-call contact row (customer-contact-call-*) is only 20px tall, below the 44px minimum.", "Once in a list-to-detail navigation, the Visit history showed 'No visits yet' for Shree Ganesh Electronics although the API returned 1 visit. On a direct load it displayed correctly. Possibly stale placeholder data (flaky)."]},
+      {"screen": "Visits > Calendar Day", "issues": ["The Day view opens at 08:00 and does not scroll to the first meeting or to now, so today's late-evening meetings (22:30+) are off-screen.", "The Day/Week chip row overflows horizontally: 'Week' is clipped at 375px."]},
+      {"screen": "Meeting / Home arrival", "issues": ["On web, Arrived/Depart take 4-20s with no visible change after the tap. Location fetch has a 20s timeout. A loading state on the button would help."]}
+    ],
+    "react_native_issues": []
+  },
+  "test_report_links": ["/app/backend/tests/test_fieldpilot_phase3.py", "/app/backend/tests/ui_setup_phase3.py", "/app/test_reports/pytest/pytest_phase3.xml", "/app/test_reports/pytest/pytest_phase1_regress.xml"],
+  "action_items": [
+    "CRITICAL: In app/(app)/(tabs)/_layout.tsx, replace href:null for hidden tabs (visits/customers for managers, org for everyone, live/people for FE) with a way of hiding the tab button that keeps the route reachable. Options: tabBarItemStyle {display:'none'}, or tabBarButton: () => null, or move these screens out of the Tabs group into the stack. Then re-test manager shortcuts: Customers (filters including employee/region), Visits (employee filter) and Organization. Check that NativeTabs `hidden` on iOS 26 does not have the same issue.",
+    "Make the tap-to-call contact row at least 44px tall.",
+    "Calendar Day view: auto-scroll to the first meeting or the current time. Make the view-switcher row fit or scroll visibly.",
+    "Require duration_s for kind=voice, or enforce the limit server-side.",
+    "Split the Phase 2 pytest suite, which takes more than 300s. A killed run leaves company tracking settings widened (I restored them manually)."
+  ],
+  "critical_code_review_comments": [
+    "routers/crm.py customer_detail returns can.edit=True for everyone in scope. That is fine, but FE status edits are not restricted, even though FE-created customers are forced to Lead.",
+    "Signed file links are checked by HMAC only and do not re-check scope. This is acceptable by design (10-20 min TTL).",
+    "Files are stored in Object Storage with only a storage_path in Mongo (verified: no base64 data)."
+  ],
+  "updated_files": ["/app/backend/tests/test_fieldpilot_phase3.py (new)", "/app/backend/tests/ui_setup_phase3.py (new helper)"],
+  "success_rate": {"backend": "100% (28/28 phase3; phase1 30/30; phase2 25/27 before timeout)", "frontend": "~85% (all FE flows pass; manager Customers/Visits/Org navigation broken)"},
+  "seed_data_creation": "None kept. All TEST_ customers, meetings, follow-ups, files, exceptions, audit entries, a TEST company, and Siddharth's test attendance/points/timeline/tracking_state were deleted by id or created_at. Tracking settings were restored to defaults and no demo meeting was marked Missed. I also deleted 2 TEST geofences my killed Phase 2 run created and ran the cleanup script for that run. Pre-existing leftovers NOT created by me: 4 TEST_ geofences (created 15:45 and 15:51 UTC) and Siddharth's consent (16:42 UTC).",
+  "retest_needed": true,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Run pytest with -n 0: xdist is on by default and breaks the module-level shared state. Phase 3 needs EXPO_PUBLIC_BACKEND_URL; it falls back to mobile/.env. Phase 2 tests take more than 300s, so split them. Siddharth user id is 6aff05fc5d4ca6dedfcb31d2. On web, use dispatch_event('click') for sheet buttons (sheet animation). Expo web upload works via expect_file_chooser.",
+  "rca_of_issue": "Manager navigation: expo-router 58 changed Tabs href:null so the route becomes unreachable (useVisibleTabsWithRedirect replaces to the initial tab). Reproduce: log in as sneha.patil@acme-demo.in, tap Customers, Visits or Organization on Home; the URL stays /home. Mitigation: hide the tab button instead of setting href:null."
+}

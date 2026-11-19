@@ -1,127 +1,119 @@
 import asyncio
-from contextlib import suppress
-from fastapi import FastAPI, APIRouter, Query
-from dotenv import load_dotenv
-from starlette.middleware.cors import CORSMiddleware
-from motor.motor_asyncio import AsyncIOMotorClient
-from pymongo import ASCENDING, DESCENDING, IndexModel
-import os
 import logging
+import os
 from pathlib import Path
-from pydantic import BaseModel, Field, ConfigDict
-from typing import List
-import uuid
-from datetime import datetime, timezone
-import boto3
 
-ROOT_DIR = Path(__file__).parent
-load_dotenv(ROOT_DIR / '.env')
+from dotenv import load_dotenv
 
-# MongoDB connection
-mongo_url = os.environ['MONGO_URL']
-client = AsyncIOMotorClient(mongo_url)
-db = client[os.environ['DB_NAME']]
+load_dotenv(Path(__file__).parent / ".env")
 
-# One entry per collection: every field a route filters, sorts or dedupes on. Add the index in the same edit as the query.
-INDEXES: dict[str, list[IndexModel]] = {
-    "status_checks": [
-        IndexModel([("id", ASCENDING)], name="id", unique=True),
-        IndexModel([("timestamp", DESCENDING)], name="timestamp_desc"),
-    ],
-}
+from fastapi import APIRouter, FastAPI, Request  # noqa: E402
+from fastapi.exceptions import RequestValidationError  # noqa: E402
+from fastapi.responses import JSONResponse  # noqa: E402
+from starlette.middleware.cors import CORSMiddleware  # noqa: E402
 
+from core.db import client, ensure_indexes  # noqa: E402
+from routers import admin, assist, auth, crm, dispatch, imports, notifications, org, phase7, plans, reports, structure, tracking, users, visits, web  # noqa: E402
+from services import alerts, predict, reminders, retention, summaries  # noqa: E402
+from services.recurrence import extend_all  # noqa: E402
+from seed_crm import seed_crm, seed_plans  # noqa: E402
+from services.crm import mark_missed_all  # noqa: E402
+from services.storage import init_storage  # noqa: E402
+from seed import seed_demo  # noqa: E402
+from seed_tracking import seed_tracking  # noqa: E402
+from services.tracking import evaluate_all  # noqa: E402
 
-async def ensure_indexes() -> None:
-    for collection, models in INDEXES.items():
-        for model in models:  # one at a time so a bad spec skips only itself
-            try:
-                await db[collection].create_indexes([model])
-            except Exception as exc:  # never block boot on an index; the log line names what to fix
-                logging.getLogger(__name__).error("ensure_indexes(%s.%s): %s", collection, model.document["name"], exc)
+logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(name)s - %(levelname)s - %(message)s")
 
-# Tigris S3-compatible client
-s3_client = boto3.client(
-    's3',
-    endpoint_url=os.environ.get('TIGRIS_ENDPOINT', 'http://localhost:8085'),
-    aws_access_key_id=os.environ.get('TIGRIS_ACCESS_KEY_ID', ''),
-    aws_secret_access_key=os.environ.get('TIGRIS_SECRET_ACCESS_KEY', ''),
-    region_name='auto',
+app = FastAPI(
+    title="FieldPilot AI API",
+    version="phase-7",
+    openapi_url="/api/openapi.json",
+    docs_url="/api/docs",
+    redoc_url=None,
 )
-TIGRIS_BUCKET = os.environ.get('TIGRIS_BUCKET', 'default-bucket')
 
-# Create the main app without a prefix
-app = FastAPI()
-
-# Create a router with the /api prefix
-api_router = APIRouter(prefix="/api")
+api = APIRouter(prefix="/api")
 
 
-# Define Models
-class StatusCheck(BaseModel):
-    model_config = ConfigDict(extra="ignore")
-
-    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    client_name: str
-    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
-
-class StatusCheckCreate(BaseModel):
-    client_name: str
+@api.get("/health")
+async def health():
+    return {"ok": True}
 
 
-# Add your routes to the router instead of directly to app
-@api_router.get("/")
-async def root():
-    return {"message": "Hello World"}
+api.include_router(auth.router)
+api.include_router(users.router)
+api.include_router(org.router)
+api.include_router(admin.router)
+api.include_router(tracking.router)
+api.include_router(crm.router)
+api.include_router(visits.router)
+api.include_router(plans.router)
+api.include_router(notifications.router)
+api.include_router(dispatch.router)
+api.include_router(assist.router)
+api.include_router(structure.router)
+api.include_router(web.router)
+api.include_router(reports.router)
+api.include_router(imports.router)
+api.include_router(phase7.router)
+app.include_router(api)
 
-@api_router.post("/status", response_model=StatusCheck)
-async def create_status_check(input: StatusCheckCreate):
-    status_dict = input.model_dump()
-    status_obj = StatusCheck(**status_dict)
 
-    # Convert to dict and serialize datetime to ISO string for MongoDB
-    doc = status_obj.model_dump()
-    doc['timestamp'] = doc['timestamp'].isoformat()
+@app.exception_handler(RequestValidationError)
+async def validation_handler(request: Request, exc: RequestValidationError):
+    errors = exc.errors()
+    first = errors[0] if errors else {}
+    field = ".".join(str(p) for p in first.get("loc", [])[1:])
+    msg = first.get("msg", "Invalid request")
+    return JSONResponse(status_code=422, content={"detail": f"{field}: {msg}" if field else msg})
 
-    _ = await db.status_checks.insert_one(doc)
-    return status_obj
-
-@api_router.get("/status", response_model=List[StatusCheck])
-async def get_status_checks(limit: int = Query(20, ge=1, le=100)):
-    # Exclude MongoDB's _id field from the query results
-    status_checks = await db.status_checks.find({}, {"_id": 0}).sort("timestamp", -1).limit(limit).to_list(limit)
-
-    # Convert ISO string timestamps back to datetime objects
-    for check in status_checks:
-        if isinstance(check['timestamp'], str):
-            check['timestamp'] = datetime.fromisoformat(check['timestamp'])
-
-    return status_checks
-
-# Include the router in the main app
-app.include_router(api_router)
 
 app.add_middleware(
     CORSMiddleware,
-    allow_credentials=True,
-    allow_origins=os.environ.get('CORS_ORIGINS', '*').split(','),
+    allow_credentials=False,
+    allow_origins=os.environ.get("CORS_ORIGINS", "*").split(","),
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-# Configure logging
-logging.basicConfig(
-    level=logging.INFO,
-    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
-)
-logger = logging.getLogger(__name__)
 
 @app.on_event("startup")
-async def start_index_build():
-    app.state.index_task = asyncio.create_task(ensure_indexes())  # background: a big index build must not block boot
+async def startup():
+    await ensure_indexes()
+    await seed_demo()
+    await seed_tracking()
+    await seed_crm()
+    await seed_plans()
+    try:
+        await asyncio.to_thread(init_storage)
+    except Exception as exc:
+        logging.getLogger("storage").error("Storage init failed: %s", exc)
+    app.state.jobs = asyncio.create_task(background_jobs())
+
+
+async def background_jobs():
+    """Every minute: evaluate tracking exceptions; refresh daily sample routes."""
+    log = logging.getLogger("jobs")
+    while True:
+        await asyncio.sleep(60)
+        try:
+            await evaluate_all()
+            await seed_tracking()
+            await mark_missed_all()
+            await seed_crm()
+            await seed_plans()
+            await extend_all()
+            await plans.end_of_day_all()
+            await reminders.run_all()
+            await retention.purge_all_daily()
+            await alerts.run_all()
+            await summaries.run_all()
+            await predict.run_all()
+        except Exception as exc:  # keep the loop alive
+            log.exception("background job failed: %s", exc)
+
 
 @app.on_event("shutdown")
-async def shutdown_db_client():
-    app.state.index_task.cancel()  # stop a build still running before its client closes
-    with suppress(asyncio.CancelledError):
-        await app.state.index_task
+async def shutdown():
     client.close()

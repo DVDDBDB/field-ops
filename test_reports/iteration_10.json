@@ -1,0 +1,41 @@
+{
+  "summary": "Phase 5 polish + Phase 6 backend. Backend: new suite tests/test_fieldpilot_phase6_full.py 20/20 pass (serial and xdist), E1 tests/test_fieldpilot_phase6.py 7/7 pass. Covered: web guard for FE login with X-Client: web (exact 403 text) plus /web/access; branches/departments CRUD (409 on duplicate, 403 for supervisor, delete blocked with 'Move the 1 people…'); users branch/department/supervisor filters; overview KPIs for today/week/month/custom (<4s, Sneha < Admin, invalid range 400); employee 360 (30-day attendance, out-of-scope 403/404); visits board counts and scope; move (Fixed 409 → confirm_fixed, past 400, reassign); bulk-assign '1 assigned, 1 skipped' with reasons; follow-up past reschedule message; attendance with every employee every day; reports in 4 kinds with JSON/xlsx/pdf headers and scope; import of templates/.xlsx only/missing columns/>2000 rows/'Row N:' errors/duplicates/nothing saved before confirm/single-use token for customers, meetings and people; default plan/travel mode applied to new plans; AI toggles (Admin 403, all 5 off → exact 403 on why/ai-draft/ai-fill/suggestion add, dispatcher still ranks with ai_note); retention 29/731 → 400, Admin 403, disclosure days, purge + audit 'Location data purged'; audit filters + xlsx export; theme round trip; EOD scoped by employee_id; A1 voice: EN stays English, HI comes out as Latin Hinglish ('Purchase head se mila… pachas carton chahiye'), no Arabic script. Mobile (375x667): A3 decline from meeting detail → back to /home with toast 'Sent back to your manager', no out-of-scope screen. A4: inline ai-fill-ready caption works; edited AI-draft fields survive leaving and reopening; invalid plan employee shows a 'Couldn't load this / Person not found' state; Profile → Appearance Dark saves and survives re-login; consent screen shows retention days (180, and 365 after the change); AI off hides Plan tomorrow with AI and Fill with AI. Regression: login, home, bell → notifications, plan today/tomorrow, meeting detail and dispatcher sheet all work. One web UI bug: multiline inputs are always 360px.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "GET /api/web/overview", "issue": "overdue_follow_ups always adds the caller's own follow-ups (ids + [ctx.user_id]), even with employee_id/branch filters set. /web/follow-ups and reports/follow-ups leave them out when the view is narrowed, so the numbers disagree under filters."},
+      {"endpoint": "DELETE /api/org/{kind}/{id}", "issue": "Delete while people are assigned returns 400, not 409. The message is good; this only matters if the web client expects a 409 conflict."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "src/ui.tsx Input (multiline)", "issue": "On web, onContentSizeChange reports scrollHeight, which already includes the current height. The +24 makes a feedback loop, so every multiline input (even an empty one) grows to the 360px cap. Measured: report-notes-input, report-work-input and an empty report-requirements-input are all 360px. Expected min 96px that grows with content. Fix: drop the +24 on web, or measure content with height reset to auto (or use the scrollHeight - padding of the textarea).", "testID": "report-notes-input", "priority": "MEDIUM"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Dispatcher sheet (Sneha)", "issues": ["The top 3 'Best employees' are leftover ACTIVE test users (tscheck-p5fill-…, tscheck-p5disp-…, tscheck-p5look-…), shown ahead of real demo staff"]}
+    ],
+    "react_native_issues": []
+  },
+  "test_report_links": ["/app/backend/tests/test_fieldpilot_phase6_full.py", "/app/backend/tests/ui_setup_phase6.py", "/app/test_reports/pytest/phase6_full.xml"],
+  "action_items": [
+    "Demo data is not pristine: 20 ACTIVE 'tscheck-*' users (p4ui, p4appr, p4aif, p4pend, p5bell, p5disp, p5decl, p5fill, p5look, p5nosup-supervisor ×4) are in the demo company. They inflate overview employees/not_checked_in, add 'Not checked in' attendance rows and rank first in Sneha's dispatcher. Deactivate or delete them, and make the e1_tests clean up after themselves.",
+    "About 100 tscheck notifications from the last hour (follow-up overdue/due, urgent assigned) fill managers' bells (99+). Siddharth also shows 'Checked in at 00:12' today, probably from a test run. Clean these up.",
+    "Fix the web multiline Input auto-grow loop in src/ui.tsx (always 360px)",
+    "tests/test_fieldpilot_phase6.py::test_retention_purge_shortened sets retention to 30 days and purges the REAL demo company. It is harmless today (oldest point is today), but it will delete real demo GPS data once the data is over 30 days old. Use a throwaway TEST company, or seed one old TEST point and check without lowering retention on the demo company.",
+    "Overview overdue_follow_ups: leave out ctx.user_id when filters narrow the view, to match the follow-ups calendar and report"
+  ],
+  "critical_code_review_comments": [
+    "imports.confirm marks the token used before it creates rows. If the process dies mid-import, the user can't retry with the same token and must upload again (acceptable, but worth noting).",
+    "retention.purge_company has no is_sample filter, so sample route points are deleted too (probably intended).",
+    "web.move_visit reassigns first and then reschedules. If the reschedule is rejected (past time), the reassignment has already happened. Today the past check runs before the reassign, so this is OK; keep that order.",
+    "1-stop pluralisation was verified in code only (services/dispatch.py:251, DispatchCard.tsx:113): live data only had 0-stop candidates."
+  ],
+  "updated_files": ["/app/backend/tests/test_fieldpilot_phase6_full.py (new)", "/app/backend/tests/ui_setup_phase6.py (new)"],
+  "success_rate": {"backend": "100% (27/27)", "frontend": "92% (12/13 checks; multiline auto-grow failed on web)"},
+  "seed_data_creation": "Only TEST_ customers, meetings, users, branches, departments, files and notifications, all removed by id (customers, meetings, files and notifications hard-deleted; the 4 TEST_ users deactivated with branch/department cleared). Settings restored to balanced/car/180 days/all AI on; Siddharth/SA theme unset. EOD ran only for 2027-12-31 with employee_id=Kavya.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Server clock is 2026-11-19 UTC (IST 11-20). pytest.ini forces -n 2. Use -n 0 for serial (not -p no:xdist). The Phase 6 full suite uses far-future dates 2027-03-10/11 and cleans up in a session fixture. ui_setup_phase6.py setup|cleanup builds a TEST urgent meeting (assigned to Siddharth today) and a far-future report meeting.",
+  "rca_of_issue": "Multiline height: Input sets height = clamp(contentSize.height + 24, 96, 360). On react-native-web, contentSize.height = textarea.scrollHeight, which is never less than the element's current height. Each render adds 24px until it hits the 360 cap."
+}

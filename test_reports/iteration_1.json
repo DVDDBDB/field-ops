@@ -1,0 +1,51 @@
+{
+  "summary": "First full Phase 1 run. Backend: 36/36 pytest pass (30 journey/REQ tests + 6 extra scope probes) covering JRN-1..37 at API level: login messages, lockout 401x5 then 429, deactivated 403, token 401 after logout/deactivate/reset, register-company + 409 duplicate, cross-company 404 (GET/PATCH/deactivate/reset), same-company 403 for FE/Supervisor/RM, reassign by Admin and RM (out-of-region 403), reporting loop, 'Reassign this person's N team members before deactivating', last Super Admin guard, supervisors_edit_team_profiles toggle applies on next request + permission.changed audit, Admin permissions 403, audit SA/Admin only, newest first, action filter, failed logins recorded, openapi 200, no password hashes/_id in any response, bcrypt $2b$, backend-enforced forced password change (403 on other APIs). Mobile (390x844 web preview): login + 5 demo buttons land on correct home-<role>; SA/Admin homes (Admin has no Permissions shortcut); session persists on reload; logout -> login, back nav stays on login, old token 401; Org tree expand all matches seed (Meera directly under Admin, Nikhil Additional under Karthik); People search; Add person (default role FE, region West, supervisor Sneha) -> 'Choose a supervisor...' validation -> temp password sheet; forced Set new password (6-char error, valid -> Employee home with Sneha + 'Your visits will appear here'); Person detail reset password/reassign/deactivate; Sneha deactivate shows team-count error; Permissions toggle; supervisor sees Edit when ON, saves phone, Edit hidden when OFF; team switcher search scoped + one tap opens profile; Audit filter chips; Company settings save persists after reload; Appearance Dark applies instantly and persists after reload, Light applies; Register company -> 'No team members yet' + 'Add your first employee'; Google button redirects to Google via Emergent auth. One Q-7 violation found (invisible switches in dark mode) plus several minor UX issues.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "POST /api/auth/login", "issue": "Failed-attempt counter uses read-then-$set (failed_login_count+1); concurrent wrong attempts can undercount and bypass 5-try lockout. Use atomic $inc / find_one_and_update."},
+      {"endpoint": "server.py CORS", "issue": "CORS_ORIGINS falls back to '*' default (guideline: no defaults for env). Acceptable for Bearer auth (allow_credentials=False)."},
+      {"endpoint": "POST /api/auth/demo-login", "issue": "Unauthenticated endpoint returns a demo Super Admin token; fine for demo company only, ensure it is limited to is_demo company (it is) and disabled in production if needed."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "src/select.tsx toggle() (single-select)", "issue": "Tapping the already-selected option deselects it (onChange([])). In Add person the role defaults to Field Employee; re-tapping 'Field Employee' clears role and hides Region/Supervisor fields, and also wipes region/manager. Single-select should keep the value and just close.", "testID": "person-form-role-select-option-field_employee", "priority": "MEDIUM"},
+      {"component": "person-form phone input", "issue": "maxLength=11 with '+91' prefix: entering/pasting '+91 9876501234' is truncated to '+91 9876501' (wrong number). Strip leading +91/0/spaces in onChangeText before limiting.", "testID": "person-form-phone-input", "priority": "LOW"},
+      {"component": "person-form validation", "issue": "'Choose a supervisor for this field employee' error stays visible (red border) after a supervisor is selected, until resubmit. Clear field error on change.", "testID": "person-form-manager-select", "priority": "LOW"},
+      {"component": "Forbidden deep links", "issue": "Admin opening /permissions and FE opening /audit see 'Couldn't load this' + Retry (retry can never succeed). Redirect to home or show a 'no access' state without Retry. (FE /people and /org correctly redirect to /home.)", "testID": "permissions-screen", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Permissions (Dark mode)", "issues": ["Switch thumbColor/activeThumbColor = colors.surfaceSecondary is dark in dark theme, so OFF switches are nearly invisible and ON thumb barely visible -> violates Q-7 (invisible controls). Use a fixed light thumb (e.g. #FFFFFF) or a contrasting token in both themes (app/(app)/permissions.tsx lines 66-68)."]},
+      {"screen": "SA/Admin home", "issues": ["'1 active people' grammar on new company summary (should be '1 active person').", "Company name shown twice (header + summary card) - cosmetic.", "Role-count cards horizontally scroll; 3rd card cut at right edge with no scroll hint (acceptable but consider a 'peek' affordance)."]}
+    ],
+    "react_native_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_fieldpilot_phase1.py",
+    "/app/backend/tests/test_fieldpilot_scope_probe.py",
+    "/app/test_reports/pytest/pytest_results.xml"
+  ],
+  "action_items": [
+    "Fix dark-mode Switch thumb contrast on Permissions screen (Q-7).",
+    "Make single-select SelectField not deselect on re-tap of the selected option.",
+    "Normalize phone input (strip +91 prefix) before maxLength truncation.",
+    "Clear per-field validation errors when the field value changes.",
+    "Replace Retry with redirect/no-access state on forbidden deep links (/permissions for Admin, /audit for FE/Supervisor/RM).",
+    "Use atomic $inc for failed_login_count.",
+    "Pluralize 'active people'."
+  ],
+  "critical_code_review_comments": [
+    "Visibility centralized in services/visibility.py; ensure_visible returns 404 cross-company and 403 same-company out-of-scope - verified correct across GET/PATCH/reassign/deactivate/reset.",
+    "Login lockout counter is non-atomic (read-modify-write).",
+    "Audit entries referencing deleted TEST users remain in the demo company's audit log (append-only; left intentionally)."
+  ],
+  "updated_files": ["/app/backend/tests/test_fieldpilot_phase1.py", "/app/backend/tests/test_fieldpilot_scope_probe.py"],
+  "success_rate": {"backend": "100% (36/36)", "frontend": "~95% (all requested flows work; 1 dark-mode contrast violation + minor UX bugs)"},
+  "seed_data_creation": "No seed data created. TEST_ users/companies were created and then deleted by id (pytest teardown + manual cleanup). Reverted: supervisors_edit_team_profiles=OFF, Siddharth phone +919821000014, company name/timezone back to 'Acme Field Services Pvt Ltd (Demo)' / Asia/Kolkata. Team counts verified back to Arjun 3, Sneha 4, Karthik 4, Meera 2. No demo account locked. Audit log entries generated by testing remain (append-only).",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run pytest with -n 0 (xdist installed; parallel runs interfere with team-count assertions): cd /app/backend && python -m pytest tests/ -n 0 -p no:cacheprovider. Seed IDs: regions North 6aff05fc5d4ca6dedfcb31c4, West ...c5, South ...c6; supervisors Arjun ...cb, Sneha ...cc, Karthik ...cd, Meera ...ce; Siddharth ...d2. Person form role defaults to Field Employee - don't click the FE option (it deselects). Person detail is a stack screen (no tabs) - use header-back-button. Select options testID pattern: <selectTestID>-option-<value>.",
+  "rca_of_issue": "Dark-mode switch: permissions.tsx sets thumbColor={colors.surfaceSecondary}, which is a dark surface token in dark theme, on top of borderStrong (also dark) track -> invisible. Select deselect: select.tsx toggle() single-mode does onChange(value[0] === v ? [] : [v])."
+}

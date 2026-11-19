@@ -1,0 +1,42 @@
+{
+  "summary": "Phase 7 retest of the iteration 12 action items. Every product fix is verified. (1) The test hooks are now scoped to the caller's company, checked with a second company created through register-company. push-mode returns {mode, scope:'this company only'}. Capture mode in company A does not capture company B's pushes, in either direction. Each company's push-outbox shows only its own rows: the foreign admin got [] items and [] tokens for Siddharth. GET deliveries/{nid} for the other company's notification returns 404. fake-routes on the second company leaves the demo prediction as 'Prediction unavailable/no_key'. run-job predictive leaves foreign predict_state alone. (2) Applying the same insight action twice returns 409 'Already added — …' while the item exists. After the meeting is cancelled or the item deleted, 'applied' is empty and apply returns 200 again. (3) A remind without an item links to the employee's plan today (link {type:plan,id,date}, url /plan?employee=…&date=…). A remind with an item uses the item's link (follow_up). (4) /analytics/me returns 'due' and completion_rate = completed/due (Siddharth 5/8 = 62%), and the per-employee due values add up to totals.due. (5) Hours worked on a past day with no check-out stop at that day's work end (in-process: 600 min for 09:00–19:00). (6) An escalated RM outside the region scope gets 200 on GET /alerts/{id}. Suites: E1 phase7 9/9, T1 phase7_t1 10/10 after updates, new iter13_retest 7/7, phase1 30/30, phase5_api 23/23 twice in a row. Mobile (390x844), no page errors: Needs attention Open/Remind buttons are 44px tall, Remind shows a toast. Team performance reads 'of 19 due visits done' and Siddharth's My performance 'of 10 due visits done'. Summaries list and detail, alert detail Acknowledge then Resolve with notes and history, notification prefs toggle that persists after reload, and customer AI insights all work. The demo company is NOT clean: earlier test runs left a lot of test data behind (see below).",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "tests/test_fieldpilot_phase5_api.py (demo cleanliness)", "issue": "Teardown only cancels the meetings it created. Each run leaves 4 TEST_ meetings on the demo company's today, including a COMPLETED 'TEST_ ai fill' meeting with report notes 'TEST_ notes' and requirement 'r' on Shree Ganesh for Siddharth. These inflate Siddharth's analytics (completed went 5→7 after 2 runs) and pollute the Shree Ganesh AI insights: the AI summary now talks about 'duplicates with placeholder notes (TEST_ notes)'. The suite should hard-delete its meetings, reports, follow-ups and notifications by id."},
+      {"endpoint": "tests/test_fieldpilot_phase5_api.py env fixture", "issue": "Settings restore uses the 'orig' captured at start. A run was killed at 21:56 UTC (likely the 120s foreground timeout) and left the demo tracking settings at 00:00–23:59, all 7 days. The next run captured that as orig, so the demo stayed at 24/7. Result: 17 'Missed check-in' alerts were raised at 03:24 IST for every demo employee (exceptions created 2026-11-19 21:54:46Z, e.g. 6aff7026894451024efcdd0e), plus notifications. The killed run also left a planned 'TEST_ ws' meeting 6aff7077894451024efcddd3 and a check-in for Siddharth today at 03:26 IST. T1 restored the settings to Mon–Sat 09:00–19:00 (the audit before-state). The alerts, notifications, meeting and attendance were left for E1 to remove. Fix: restore to known demo defaults, and never run this suite in the foreground."},
+      {"endpoint": "Demo data", "issue": "Leftover E1-run meetings 'TEST_ ai fill' (completed, 2026-11-20, Siddharth) 6aff701b894451024efcdcfd, 6aff7111894451024efcde74 and their earlier 21:54 sibling, plus cancelled TEST_ ws/urgent/ai fail meetings. The stored team summary for 2026-11-18 (Sneha) still lists the deleted user 'TEST_ P6 Dispatch'. 367 tscheck-* users still exist, in 121 separate tscheck companies (none in the demo company)."},
+      {"endpoint": "services/insights.get", "issue": "The AI-unavailable branch with a cache returns cached 'applied' as stored, not _live_applied. Refresh resets applied_refs, so after a refresh the same recommendation can be added again even though the earlier follow-up or visit still exists."},
+      {"endpoint": "services/channels._CAPTURE, predict.FAKE", "issue": "Per-company test modes live in process memory. Any backend reload (uvicorn --reload) silently resets capture to expo and turns fake-routes off. Acceptable for test hooks, but they could be persisted or gated by an env flag for production."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Summary detail (team 2026-11-18)", "issues": ["Shows the deleted fixture user 'TEST_ P6 Dispatch' row (stale stored summary)"]},
+      {"screen": "Customer (Shree Ganesh) AI insights", "issues": ["The AI summary and actions talk about TEST_ placeholder visits because the phase5 suite leaves completed TEST_ meetings behind"]},
+      {"screen": "Home (Siddharth)", "issues": ["Shows 'Checked in at 03:26' from a killed test run"]}
+    ],
+    "react_native_issues": []
+  },
+  "test_report_links": ["/app/backend/tests/test_fieldpilot_iter13_retest.py", "/app/backend/tests/test_fieldpilot_phase7_t1.py", "/app/test_reports/pytest/iter13_retest.xml", "/app/test_reports/pytest/phase7_t1.xml"],
+  "action_items": [
+    "Make test_fieldpilot_phase5_api.py hard-delete everything it creates, including completed 'TEST_ ai fill' meetings and their reports and notifications. Restore tracking settings to fixed demo defaults, not the captured orig.",
+    "Remove the leftover demo pollution: 17 open missed_checkin alerts dated 2026-11-20 (created 21:54:46Z) and their notifications, meeting 6aff7077894451024efcddd3, the TEST_ ai fill meetings 6aff701b894451024efcdcfd and 6aff7111894451024efcde74 plus the 21:54 one, the cancelled TEST_ meetings, Siddharth's 2026-11-20 attendance check-in at 21:56:01Z, and the 2026-11-18 team summary row for 'TEST_ P6 Dispatch'. Then refresh the Shree Ganesh insights cache.",
+    "Delete the 121 tscheck companies and their 367 users if they are not needed.",
+    "Optional: insights refresh should keep applied_refs for matching titles, or block duplicates; the AI-unavailable cached branch should use _live_applied."
+  ],
+  "critical_code_review_comments": [
+    "phase7.py push_outbox: the notifications lookup by user_id is not company-scoped, but the outbox filter includes company_id, so nothing leaks.",
+    "Remind link fallback uses geo.local_date(company tz). Items whose link is a plan/meeting/follow_up are passed through as-is.",
+    "summaries.employee_day: end = check_out or min(now, max(day_end, check_in)). Correct for past days and for today."
+  ],
+  "updated_files": ["/app/backend/tests/test_fieldpilot_phase7_t1.py (nudge link asserted, escalated RM 200, apply 409/re-apply after delete/cancel, summary scope ignores deleted users)", "/app/backend/tests/test_fieldpilot_iter13_retest.py (new)"],
+  "success_rate": {"backend": "100% of product fixes verified (79/79 tests passed across suites); demo cleanliness item NOT met", "frontend": "100% of requested flows"},
+  "seed_data_creation": "Throwaway TEST_ I13 Co companies (deleted in teardown). TEST_ alert 6aff74ad2de7959ff4eeafa3 (deleted; its audit entries remain). TEST_ meetings from T1's 2 phase5 runs and the nudges T1 sent (deleted by id). Demo tracking settings restored to Mon–Sat 09:00–19:00. push-mode expo, fake-routes off, all ai_features true.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run phase5_api in the background (nohup), never in a foreground call that can time out. The demo's IST date is 2026-11-20 (env clock). Shree Ganesh customer id is 6aff243abd5b3ca101a18265 (actions 0 follow_up, 1–2 visit). The needs-attention item shape is employee:{id,name}, link:{type,id}.",
+  "rca_of_issue": "Demo 24/7 settings and the 3am missed-check-in alerts: a phase5 run was killed mid-way (settings PUT at 21:56:00Z with no restore). The next run's env fixture captured the polluted settings as 'orig' and restored to them. Completed TEST_ meetings come from that teardown only cancelling meetings it created, and cancel is a no-op on completed ones."
+}

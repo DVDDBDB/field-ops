@@ -9,14 +9,34 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.emergent.fieldops.tbqwtf"
+      "bundleIdentifier": "com.emergent.fieldops.tbqwtf",
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "Share your work location while checked in",
+        "NSLocationAlwaysAndWhenInUseUsageDescription": "Keep tracking your work route when locked",
+        "UIBackgroundModes": [
+          "location"
+        ],
+        "NSCameraUsageDescription": "Take site photos for your visit reports",
+        "NSPhotoLibraryUsageDescription": "Attach photos from your gallery to visit reports",
+        "NSMicrophoneUsageDescription": "Record voice notes for your visit reports"
+      }
     },
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-icon.png",
         "backgroundColor": "#000000"
       },
-      "package": "com.emergent.fieldops.tbqwtf"
+      "package": "com.emergent.fieldops.tbqwtf",
+      "permissions": [
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION",
+        "ACCESS_BACKGROUND_LOCATION",
+        "FOREGROUND_SERVICE",
+        "FOREGROUND_SERVICE_LOCATION",
+        "CAMERA",
+        "RECORD_AUDIO",
+        "android.permission.POST_NOTIFICATIONS"
+      ]
     },
     "web": {
       "bundler": "metro",
@@ -38,7 +58,39 @@
       "expo-image",
       "expo-secure-store",
       "expo-web-browser",
-      "expo-status-bar"
+      "expo-status-bar",
+      "@react-native-vector-icons/feather",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Share your work location while checked in",
+          "locationAlwaysAndWhenInUsePermission": "Keep tracking your work route when locked",
+          "isAndroidBackgroundLocationEnabled": true,
+          "isAndroidForegroundServiceEnabled": true,
+          "isIosBackgroundLocationEnabled": true
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Attach photos from your gallery to visit reports",
+          "cameraPermission": "Take site photos for your visit reports",
+          "microphonePermission": "Record voice notes for your visit reports"
+        }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Record voice notes for your visit reports"
+        }
+      ],
+      "@react-native-community/datetimepicker",
+      [
+        "expo-notifications",
+        {
+          "color": "#2B4232"
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true

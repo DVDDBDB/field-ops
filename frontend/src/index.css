@@ -4,72 +4,80 @@
 
 body {
     margin: 0;
-    font-family:
-        -apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto", "Oxygen",
-        "Ubuntu", "Cantarell", "Fira Sans", "Droid Sans", "Helvetica Neue",
-        sans-serif;
+    font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
 }
 
-code {
-    font-family:
-        source-code-pro, Menlo, Monaco, Consolas, "Courier New", monospace;
-}
-
 @layer base {
     :root {
-        --background: 0 0% 100%;
-        --foreground: 0 0% 3.9%;
+        --background: 90 11% 97%;
+        --foreground: 120 5% 11%;
         --card: 0 0% 100%;
-        --card-foreground: 0 0% 3.9%;
+        --card-foreground: 120 5% 11%;
         --popover: 0 0% 100%;
-        --popover-foreground: 0 0% 3.9%;
-        --primary: 0 0% 9%;
-        --primary-foreground: 0 0% 98%;
-        --secondary: 0 0% 96.1%;
-        --secondary-foreground: 0 0% 9%;
-        --muted: 0 0% 96.1%;
-        --muted-foreground: 0 0% 45.1%;
-        --accent: 0 0% 96.1%;
-        --accent-foreground: 0 0% 9%;
-        --destructive: 0 84.2% 60.2%;
-        --destructive-foreground: 0 0% 98%;
-        --border: 0 0% 89.8%;
-        --input: 0 0% 89.8%;
-        --ring: 0 0% 3.9%;
-        --chart-1: 12 76% 61%;
-        --chart-2: 173 58% 39%;
-        --chart-3: 197 37% 24%;
-        --chart-4: 43 74% 66%;
-        --chart-5: 27 87% 67%;
-        --radius: 0.5rem;
+        --popover-foreground: 120 5% 11%;
+        --primary: 138 21% 21%;
+        --primary-foreground: 0 0% 100%;
+        --secondary: 133 10% 91%;
+        --secondary-foreground: 138 21% 21%;
+        --muted: 100 8% 94%;
+        --muted-foreground: 130 3% 41%;
+        --accent: 135 17% 95%;
+        --accent-foreground: 138 21% 21%;
+        --destructive: 0 51% 41%;
+        --destructive-foreground: 0 0% 100%;
+        --border: 100 5% 89%;
+        --input: 100 5% 85%;
+        --ring: 138 21% 30%;
+        --radius: 0.75rem;
+        --c-success: #306e45;
+        --c-success-soft: #e6f0e9;
+        --c-warning: #996914;
+        --c-warning-soft: #f6eedc;
+        --c-error: #9e3333;
+        --c-error-soft: #f7e9e9;
+        --c-info: #2f5e8c;
+        --c-info-soft: #e7eef5;
+        --c-orange: #b4541e;
+        --c-orange-soft: #f8ebe2;
+        --c-neutral: #666c67;
+        --c-neutral-soft: #eef0ed;
+        --sidebar: #16241a;
     }
     .dark {
-        --background: 0 0% 3.9%;
-        --foreground: 0 0% 98%;
-        --card: 0 0% 3.9%;
-        --card-foreground: 0 0% 98%;
-        --popover: 0 0% 3.9%;
-        --popover-foreground: 0 0% 98%;
-        --primary: 0 0% 98%;
-        --primary-foreground: 0 0% 9%;
-        --secondary: 0 0% 14.9%;
-        --secondary-foreground: 0 0% 98%;
-        --muted: 0 0% 14.9%;
-        --muted-foreground: 0 0% 63.9%;
-        --accent: 0 0% 14.9%;
-        --accent-foreground: 0 0% 98%;
-        --destructive: 0 62.8% 30.6%;
-        --destructive-foreground: 0 0% 98%;
-        --border: 0 0% 14.9%;
-        --input: 0 0% 14.9%;
-        --ring: 0 0% 83.1%;
-        --chart-1: 220 70% 50%;
-        --chart-2: 160 60% 45%;
-        --chart-3: 30 80% 55%;
-        --chart-4: 280 65% 60%;
-        --chart-5: 340 75% 55%;
+        --background: 120 5% 7%;
+        --foreground: 100 5% 89%;
+        --card: 120 5% 12%;
+        --card-foreground: 100 5% 89%;
+        --popover: 120 5% 12%;
+        --popover-foreground: 100 5% 89%;
+        --primary: 133 20% 63%;
+        --primary-foreground: 142 29% 5%;
+        --secondary: 138 21% 21%;
+        --secondary-foreground: 133 20% 63%;
+        --muted: 135 5% 15%;
+        --muted-foreground: 135 4% 56%;
+        --accent: 135 19% 13%;
+        --accent-foreground: 133 20% 63%;
+        --destructive: 0 69% 67%;
+        --destructive-foreground: 142 29% 5%;
+        --border: 140 6% 20%;
+        --input: 140 6% 24%;
+        --ring: 133 20% 55%;
+        --c-success: #6cc070;
+        --c-success-soft: #1e3222;
+        --c-warning: #f2c14e;
+        --c-warning-soft: #3a3018;
+        --c-error: #e57373;
+        --c-error-soft: #3a2222;
+        --c-info: #82aedb;
+        --c-info-soft: #1d2a38;
+        --c-orange: #f0955b;
+        --c-orange-soft: #3a2619;
+        --c-neutral: #a2a8a4;
+        --c-neutral-soft: #252926;
+        --sidebar: #0c110d;
     }
 }
 
@@ -80,36 +88,58 @@ code {
     body {
         @apply bg-background text-foreground;
     }
-}
-
-@layer base {
-    [data-debug-wrapper="true"] {
-        display: contents !important;
-    }
-
-    [data-debug-wrapper="true"] > * {
-        margin-left: inherit;
-        margin-right: inherit;
-        margin-top: inherit;
-        margin-bottom: inherit;
-        padding-left: inherit;
-        padding-right: inherit;
-        padding-top: inherit;
-        padding-bottom: inherit;
-        column-gap: inherit;
-        row-gap: inherit;
-        gap: inherit;
-        border-left-width: inherit;
-        border-right-width: inherit;
-        border-top-width: inherit;
-        border-bottom-width: inherit;
-        border-left-style: inherit;
-        border-right-style: inherit;
-        border-top-style: inherit;
-        border-bottom-style: inherit;
-        border-left-color: inherit;
-        border-right-color: inherit;
-        border-top-color: inherit;
-        border-bottom-color: inherit;
+    :focus-visible {
+        outline: 2px solid hsl(var(--ring));
+        outline-offset: 2px;
     }
 }
+
+@layer components {
+
+    .chip {
+        @apply inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold;
+    }
+    .chip::before {
+        content: "";
+        @apply h-1.5 w-1.5 rounded-full;
+        background: currentColor;
+    }
+    .chip-plain::before { display: none; }
+    .fp-input {
+        @apply h-10 w-full rounded-lg border border-input bg-card px-3 text-sm text-foreground shadow-sm transition-colors placeholder:text-muted-foreground hover:border-ring/50 focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring/25 disabled:cursor-not-allowed disabled:opacity-60;
+    }
+    .fp-card {
+        @apply rounded-xl border border-border bg-card shadow-[0_1px_2px_rgba(10,18,13,0.04)];
+    }
+    .fp-th {
+        @apply sticky top-0 z-[1] bg-muted/80 px-4 py-2.5 text-left text-[11px] font-semibold uppercase tracking-wider text-muted-foreground backdrop-blur;
+    }
+    .fp-td {
+        @apply px-4 py-3 align-top text-sm;
+    }
+    .fade-up {
+        animation: fadeUp 0.35s ease-out both;
+    }
+}
+
+/* Not in a layer so dynamic tone and bar classes are never purged */
+.tone-success { color: var(--c-success); background: var(--c-success-soft); }
+.tone-warning { color: var(--c-warning); background: var(--c-warning-soft); }
+.tone-error { color: var(--c-error); background: var(--c-error-soft); }
+.tone-info { color: var(--c-info); background: var(--c-info-soft); }
+.tone-orange { color: var(--c-orange); background: var(--c-orange-soft); }
+.tone-neutral { color: var(--c-neutral); background: var(--c-neutral-soft); }
+.bar-success { border-left-color: var(--c-success); }
+.bar-warning { border-left-color: var(--c-warning); }
+.bar-error { border-left-color: var(--c-error); }
+.bar-info { border-left-color: var(--c-info); }
+.bar-orange { border-left-color: var(--c-orange); }
+.bar-neutral { border-left-color: var(--c-neutral); }
+
+@keyframes fadeUp {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: none; }
+}
+
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: hsl(var(--border)); border-radius: 8px; border: 2px solid transparent; background-clip: content-box; }

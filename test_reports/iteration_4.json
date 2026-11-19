@@ -1,0 +1,33 @@
+{
+  "summary": "Retest of the iteration 3 fixes. Backend: test_fieldpilot_phase3.py, extended with 2 new tests, passes 29/29. Voice upload without duration_s returns 400 'Add the recording length'. Deleting a site that has planned meetings is blocked (query scoped to company_id + customer_id + site_id). Frontend (375x667, Expo web): the CRITICAL manager navigation bug is FIXED. Supervisor (Sneha), RM (Ananya) and Admin (Priya) open Customers, Visits, Follow-ups and Organization from the Home shortcuts. Direct URLs /customers, /visits and /org stay on their route. Visible tabs: managers see Home, Live, People, Profile; the field employee (Amit) sees Home, Visits, Customers, Profile; the Org tab button is hidden for all. Customers Filters sheet (RM): employee=Siddharth gives 3 and region=South gives 5, both matching the API. Visits employee filter (Sneha): Everyone shows 4, Kavya 1, Siddharth 3. Calendar Day view now auto-scrolls to 22:30. Tap-to-call contact row is 44px (customer detail measured; meeting detail uses the same InfoLine). Regression: Admin Org tree loads; FE Home 'Today's visits' shows 2 meetings and opens meeting detail.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Visits > Calendar Day", "issues": [
+        "Meetings that overlap in time are drawn on top of each other, so their text is unreadable. Two meetings at 22:30 (Shree Ganesh / Deccan Agro) overlap completely, and 23:25 / 23:40 also overlap. They should be laid out side by side (split the column width).",
+        "The Day/Week chip row still overflows at 375px: the 'Week' chip runs from x=317 to x=387, past the screen edge, so it is clipped (still tappable)."
+      ]},
+      {"screen": "Org (opened from Home shortcut)", "issues": ["There is no back button and no tab is highlighted while on /org. Users can only leave through the tab bar. Minor."]}
+    ],
+    "react_native_issues": []
+  },
+  "test_report_links": ["/app/backend/tests/test_fieldpilot_phase3.py", "/app/test_reports/pytest/pytest_phase3_iter4.xml"],
+  "action_items": [
+    "Calendar Day view: lay out overlapping events side by side.",
+    "Make the Calendar Day/Week chip row fit at 375px, or make it visibly scrollable.",
+    "Optional: add a back button on the Org screen when it is reached from the Home shortcut."
+  ],
+  "critical_code_review_comments": [
+    "Hiding tabs with tabBarButton:()=>null plus tabBarItemStyle display:none keeps the routes reachable; verified on web. The NativeTabs (iOS 26) `hidden` path was not testable on web.",
+    "Customers filter changes apply immediately, before 'Show results' is tapped (the count updates behind the sheet). This works fine, but 'Show results' is effectively just 'close'."
+  ],
+  "updated_files": ["/app/backend/tests/test_fieldpilot_phase3.py (added test_site_delete_blocked_by_upcoming and the voice-without-duration assertion)"],
+  "success_rate": {"backend": "100% (29/29)", "frontend": "100% of retest flows pass (2 minor design issues)"},
+  "seed_data_creation": "None kept. The pytest teardown removed all TEST_ data (0 TEST customers or meetings remain). Tracking settings verified restored to Mon-Sat 09:00-19:00, grace 60.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run pytest with -n 0 (pytest.ini enables xdist). Use dispatch_event('click') for sheet/select options. Demo IDs: Siddharth 6aff05fc5d4ca6dedfcb31d2, Kavya 6aff05fc5d4ca6dedfcb31d3, region South 6aff05fc5d4ca6dedfcb31c6, West 6aff05fc5d4ca6dedfcb31c5. SelectField option testIDs: <testID>-option-<value>.",
+  "rca_of_issue": "Iteration 3's manager navigation bug was caused by expo-router 58 href:null making routes unreachable. Fixed by hiding only the tab button. Verified."
+}

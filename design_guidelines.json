@@ -1,0 +1,263 @@
+{
+  "app_name": "FieldPilot AI",
+  "personality": "1 iOS-Native Clean",
+  "personality_one_liner": "A calm, premium, and trustworthy SaaS experience that frames operational data clearly without the generic blue-tinted corporate fatigue.",
+  "color": {
+    "light": {
+      "surface": "#F8F9F7",
+      "onSurface": "#1A1D1A",
+      "surfaceSecondary": "#FFFFFF",
+      "onSurfaceSecondary": "#1A1D1A",
+      "surfaceTertiary": "#F0F2EF",
+      "onSurfaceTertiary": "#4D544F",
+      "surfaceInverse": "#1A1D1A",
+      "onSurfaceInverse": "#FFFFFF",
+      "brand": "#2B4232",
+      "brandPrimary": "#2B4232",
+      "onBrandPrimary": "#FFFFFF",
+      "brandSecondary": "#E5EAE6",
+      "onBrandSecondary": "#2B4232",
+      "brandTertiary": "#F0F4F1",
+      "onBrandTertiary": "#2B4232",
+      "success": "#306E45",
+      "onSuccess": "#FFFFFF",
+      "warning": "#996914",
+      "onWarning": "#FFFFFF",
+      "error": "#9E3333",
+      "onError": "#FFFFFF",
+      "info": "#4D544F",
+      "onInfo": "#FFFFFF",
+      "border": "#E3E5E2",
+      "borderStrong": "#BFC4BD",
+      "divider": "#E8EAE6",
+      "muted": "#666C67"
+    },
+    "dark": {
+      "surface": "#121412",
+      "onSurface": "#E3E5E2",
+      "surfaceSecondary": "#1C1F1C",
+      "onSurfaceSecondary": "#E3E5E2",
+      "surfaceTertiary": "#252926",
+      "onSurfaceTertiary": "#A2A8A4",
+      "surfaceInverse": "#E3E5E2",
+      "onSurfaceInverse": "#121412",
+      "brand": "#8DB295",
+      "brandPrimary": "#8DB295",
+      "onBrandPrimary": "#0A120D",
+      "brandSecondary": "#2B4232",
+      "onBrandSecondary": "#8DB295",
+      "brandTertiary": "#1A261D",
+      "onBrandTertiary": "#8DB295",
+      "success": "#4CAF50",
+      "onSuccess": "#0A120D",
+      "warning": "#FFC107",
+      "onWarning": "#0A120D",
+      "error": "#E57373",
+      "onError": "#0A120D",
+      "info": "#A2A8A4",
+      "onInfo": "#0A120D",
+      "border": "#303632",
+      "borderStrong": "#4A534D",
+      "divider": "#272B28",
+      "muted": "#8B938D"
+    }
+  },
+  "typography": {
+    "displayFontFamily": "Plus Jakarta Sans",
+    "textFontFamily": "Plus Jakarta Sans",
+    "scale": {
+      "sm": 12,
+      "base": 14,
+      "lg": 16,
+      "xl": 20,
+      "2xl": 24
+    }
+  },
+  "spacing": {
+    "rule": "Generous padding around content. Forms are single-column with ample breathing room. Do not cluster elements unnecessarily. Bottom-fixed CTAs must have safe-area padding.",
+    "xs": 4,
+    "sm": 8,
+    "md": 12,
+    "lg": 16,
+    "xl": 24,
+    "2xl": 32,
+    "3xl": 48
+  },
+  "radius_tokens": {
+    "sm": 6,
+    "md": 12,
+    "lg": 20,
+    "pill": 999
+  },
+  "shadow_tier": 1,
+  "navigation": "bottom_tabs",
+  "icon_set": "Feather",
+  "glassmorphism": {
+    "enabled": true,
+    "do's": [
+      "Use glass on bottom tab bar to allow scrolling content to bleed elegantly.",
+      "Use glass on sticky headers over scrolling feeds (e.g., people list or audit log).",
+      "Apply glass effect on the floating action buttons (FAB)."
+    ],
+    "dont's": [
+      "Never apply glass to standard list rows, form fields, or body content cards.",
+      "Do not use glass without a translucent tinted base to ensure readability."
+    ]
+  },
+  "platform_libraries": {
+    "glass": {
+      "ios": "expo-glass-effect",
+      "android": "expo-blur",
+      "low_end_android_fallback": "solid surfaceSecondary"
+    },
+    "image": "expo-image",
+    "blur": "expo-blur",
+    "bottom_sheet": "@gorhom/bottom-sheet",
+    "animation": "react-native-reanimated",
+    "gesture": "react-native-gesture-handler"
+  },
+  "screens": [
+    {
+      "name": "Login",
+      "purpose": "Provides clean access via Email/Password or Google, with immediate 1-tap demo role access for evaluation.",
+      "states": {
+        "loading": "Centered spinner during auth request.",
+        "empty": "N/A",
+        "error": "Inline toast/banner at the top outlining auth failure."
+      },
+      "layout": "Hero visual at the top (abstract logo). Main form wrapped in a surfaceSecondary card. Google sign-in button as a prominent alternative. A distinct section at the bottom for 'Try a Demo Role' rendering 5 horizontal scrolling chips or a neat grid, clearly marked with 'Demo' badges. Register company CTA at the very bottom."
+    },
+    {
+      "name": "Register Company",
+      "purpose": "Multi-tenant onboarding flow for new organizations.",
+      "states": {
+        "loading": "Spinner over the submit button.",
+        "empty": "N/A",
+        "error": "Field-level validation errors in 'error' text color."
+      },
+      "layout": "Standard single-column form with labels above inputs. Sticky 'Register' button at the bottom of a KeyboardAvoidingView. Minimal distractions."
+    },
+    {
+      "name": "Home (Employee)",
+      "purpose": "Simple, focused dashboard showing user's own profile and today's schedule.",
+      "states": {
+        "loading": "Skeleton loaders for the profile card.",
+        "empty": "'Today' section shows an empty state illustration with 'Your schedule is clear'.",
+        "error": "Retry banner if data fetch fails."
+      },
+      "layout": "Large hero profile card at the top (surfaceSecondary). Below it, a 'Today' section. Since tasks/routes are coming in later phases, this acts as a placeholder empty state with a calming illustration and message."
+    },
+    {
+      "name": "Home (Supervisor)",
+      "purpose": "Operational view of the supervisor's immediate team.",
+      "states": {
+        "loading": "Skeleton rows for the team list.",
+        "empty": "Illustration indicating no team members assigned yet.",
+        "error": "Retry button in the center of the screen."
+      },
+      "layout": "Top metric card showing 'Total Team Size'. A sticky search bar with glassmorphism underneath. The rest of the screen is a flat list of employee cards (avatar, name, role, status), optimized for quick tapping."
+    },
+    {
+      "name": "Home (Regional Manager)",
+      "purpose": "Aggregated view of regions and their workforce counts.",
+      "states": {
+        "loading": "Skeleton grid for region cards.",
+        "empty": "Illustration prompting to set up regions.",
+        "error": "Retry button for region data."
+      },
+      "layout": "Grid layout (2-column) of Region Cards. Each card displays the region name, supervisor count, and field employee count. Tapping a region navigates to a filtered people list."
+    },
+    {
+      "name": "Home (Admin)",
+      "purpose": "High-level company overview with quick administrative shortcuts.",
+      "states": {
+        "loading": "Skeleton loaders for metrics.",
+        "empty": "N/A",
+        "error": "Retry button for dashboard stats."
+      },
+      "layout": "Top horizontal scroll of metric cards (Total Employees, Roles, Regions). A 'Quick Actions' grid (Add Person, Org Tree). A breakdown section showing employee count per region in a simple list format."
+    },
+    {
+      "name": "Home (Super Admin)",
+      "purpose": "Master control center with full visibility and system configuration access.",
+      "states": {
+        "loading": "Skeleton loaders for the dashboard.",
+        "empty": "N/A",
+        "error": "Retry banner."
+      },
+      "layout": "Inherits Admin layout but includes a persistent 'System' section at the bottom for Company Settings, Global Permissions, and Audit Log."
+    },
+    {
+      "name": "People List",
+      "purpose": "Central directory with team switching and search.",
+      "states": {
+        "loading": "List skeleton.",
+        "empty": "Illustration 'No people found' with an 'Add Person' CTA.",
+        "error": "Retry button."
+      },
+      "layout": "Top search bar with a filter chip row below it (by Role/Region). Flat list of users with avatars. FAB in the bottom right (brandPrimary) to add a new person. Demo data visibly tagged with a 'Demo' pill."
+    },
+    {
+      "name": "Person Detail",
+      "purpose": "Manage an individual's lifecycle (edit, reassign, deactivate, reset password).",
+      "states": {
+        "loading": "Skeleton over profile info.",
+        "empty": "N/A",
+        "error": "Toast on action failure."
+      },
+      "layout": "Profile cover banner (brandTertiary) with overlapping Avatar. Clean list of details (Email, Phone, Region, Supervisor). A section for actions: 'Edit Profile', 'Reassign', 'Reset Password' (outlined buttons), and 'Deactivate' (error colored text button at the very bottom)."
+    },
+    {
+      "name": "Organization Tree",
+      "purpose": "Visual hierarchy of the company from Super Admin down to Field Employees.",
+      "states": {
+        "loading": "Spinner.",
+        "empty": "N/A",
+        "error": "Retry button."
+      },
+      "layout": "Expandable accordion list. Indented levels representing hierarchy. Clean divider lines. Tapping a node expands to show direct reports."
+    },
+    {
+      "name": "Audit Log",
+      "purpose": "Track administrative actions for compliance and monitoring.",
+      "states": {
+        "loading": "List skeletons.",
+        "empty": "'No recent activity'.",
+        "error": "Retry button."
+      },
+      "layout": "Horizontal scrolling action filter chips at the top (e.g., 'All', 'User Created', 'Role Changed'). Vertical timeline list. Each item shows timestamp, actor, and action description. Dense but readable."
+    }
+  ],
+  "images": {
+    "login_hero_logo": {
+      "url": "https://images.unsplash.com/photo-1694365899936-850bc6c2b0f6?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjY2NzN8MHwxfHNlYXJjaHwxfHxhYnN0cmFjdCUyMGdlb21ldHJpYyUyMGxvZ28lMjB0cmFuc3BhcmVudHxlbnwwfHx8fDE3OTUwOTc1MTh8MA&ixlib=rb-4.1.0&q=85",
+      "alt": "Abstract Geometric Tech Logo"
+    },
+    "google_logo": {
+      "url": "https://images.unsplash.com/photo-1678483790053-71367bc7a02c?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA2MDV8MHwxfHNlYXJjaHwxfHxnb29nbGUlMjBsb2dvJTIwdHJhbnNwYXJlbnR8ZW58MHx8fHwxNzk1MDk3NTA1fDA&ixlib=rb-4.1.0&q=85",
+      "alt": "Google Logo"
+    },
+    "employee_avatar_1": {
+      "url": "https://images.unsplash.com/photo-1637589267610-6c66fc2a086b?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NTYxODF8MHwxfHNlYXJjaHw0fHxwcm9mZXNzaW9uYWwlMjBjb3Jwb3JhdGUlMjBlbXBsb3llZSUyMGF2YXRhcnxlbnwwfHx8fDE3OTUwOTc1MDV8MA&ixlib=rb-4.1.0&q=85",
+      "alt": "Professional employee avatar 1"
+    },
+    "employee_avatar_2": {
+      "url": "https://images.unsplash.com/photo-1607746882042-944635dfe10e?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NTYxODF8MHwxfHNlYXJjaHwyfHxwcm9mZXNzaW9uYWwlMjBjb3Jwb3JhdGUlMjBlbXBsb3llZSUyMGF2YXRhcnxlbnwwfHx8fDE3OTUwOTc1MDV8MA&ixlib=rb-4.1.0&q=85",
+      "alt": "Professional employee avatar 2"
+    },
+    "employee_avatar_3": {
+      "url": "https://images.unsplash.com/photo-1560250097-0b93528c311a?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NTYxODF8MHwxfHNlYXJjaHwxfHxwcm9mZXNzaW9uYWwlMjBjb3Jwb3JhdGUlMjBlbXBsb3llZSUyMGF2YXRhcnxlbnwwfHx8fDE3OTUwOTc1MDV8MA&ixlib=rb-4.1.0&q=85",
+      "alt": "Professional employee avatar 3"
+    }
+  },
+  "instructions_to_main_agent": [
+    "Strictly follow the iOS-Native Clean personality. Avoid overly dense dashboard widgets; use generous whitespace and distinct card grouping (surfaceSecondary).",
+    "Persist the Light/Dark/System theme toggle effectively. The color tokens defined handle both modes gracefully via a Moss Green anchor replacing the generic AI blue.",
+    "Implement the 'Try a Demo Role' buttons on the Login screen as a horizontally scrolling list of chips or a 2-column grid at the bottom of the screen, ensuring it looks distinct from the primary auth flow.",
+    "Ensure 'Demo' labels are highly visible on mocked data (e.g., using a warning or brandTertiary pill next to the name).",
+    "Follow India locale defaults: Timezone Asia/Kolkata, Currency INR, Phone prefix +91 natively in forms.",
+    "Implement sticky CTAs at the bottom of forms (like Add Person or Register) inside a KeyboardAvoidingView with safe-area padding.",
+    "Use real avatars fetched in guidelines instead of generic icons for user profiles to enhance the premium SaaS feel.",
+    "No overlapping or cut-off text: ensure `numberOfLines` constraints are thoughtful and layout utilizes flex wrapping properly for smaller screens."
+  ]
+}

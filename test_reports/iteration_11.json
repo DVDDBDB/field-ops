@@ -1,0 +1,49 @@
+{
+  "summary": "Retest of iteration 10 fixes plus light Phase 6 regression. Fix 1 (web multiline growth) PASS: report-notes-input grows 96 -> 107 -> 145 -> 183px as lines are typed. Minor: it does not shrink after the text is cleared. Fix 2 PASS: tests/test_fieldpilot_phase6.py 8/8 pass, and the demo company location.purged audit count (7) and points (858) are unchanged; the throwaway TEST company is removed. Fix 3 PASS: an injected overdue follow-up owned by Sneha adds +1 to unfiltered overdue_follow_ups but not with employee_id or supervisor_id filters. Fix 4 PASS: branches and departments return 409 on duplicate name, 409 'Move the 1 people in this branch|department first' with a person assigned, and 200 after unassigning. Fix 5 PARTIAL: all 261 tscheck/test users are inactive, tscheck-owned notifications/meetings/follow-ups/customers = 0, Siddharth has only sample attendance (previous day). But 14 orphaned meeting notifications remain in the demo company (mostly in Sneha's bell, 6 unread: 'Kavya/Aditi accepted: Shree Ganesh Electronics', 'Siddharth Joshi declined: Vehicle breakdown'). They point to test meetings that no longer exist, created 18:42-19:05 UTC by test runs that use real demo employees. Regression: new tests/test_fieldpilot_iter11_retest.py 6/6 pass (360, visits counts, import templates, 4 reports, FE web-login 403 exact text, theme round trip plus invalid 400, AI toggle in /auth/me, Admin 403). phase6_full 19/20 pass; the 1 failure is test-data dependent (no checked-in employees now that the demo is clean, so the dispatcher returns no candidates and no ai_note). Mobile (375x667): Sneha login, home, bell (44x44) -> notifications, plan Tomorrow hides plan-ai-button and plan-why-button when AI is off and shows them again after restoring. Settings restored: ai_features all true, retention 180.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "demo data / notifications", "issue": "14 orphaned notifications in the demo company (link.type=meeting, the meeting no longer exists), including 6 unread in Sneha's bell from dispatch tests (Kavya/Aditi accepted Shree Ganesh Electronics, Siddharth declined). Clicking them leads to deleted meetings. The e1_tests _demo_cleanup removes notifications for tscheck users only, not notifications sent to demo managers about TEST meetings."},
+      {"endpoint": "audit_logs (history)", "issue": "Before Fix 2, a run at 2026-11-19 20:02:51 UTC purged the demo company at 30-day retention (audit after.deleted_points=1). Seven demo location.purged audit rows from earlier runs remain. Historical only; it no longer happens."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "Input (multiline, web)", "issue": "Grows correctly but never shrinks after text is deleted (stays 183px after Ctrl+A/Backspace). On web, scrollHeight is never smaller than the current height. Fix: reset the height (e.g. set it to 'auto'/96 before measuring) or use a hidden measurer.", "testID": "report-notes-input", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Visit report (web)", "issues": ["A focused multiline input shows a dark browser focus rectangle inside the rounded box (outlineWidth 0 is set on the base style, but a focus ring is still visible)"]}
+    ],
+    "react_native_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_fieldpilot_iter11_retest.py",
+    "/app/backend/tests/test_fieldpilot_phase6.py",
+    "/app/backend/tests/test_fieldpilot_phase6_full.py",
+    "/app/test_reports/pytest/iter11_retest.xml",
+    "/app/test_reports/pytest/iter11_phase6.xml",
+    "/app/test_reports/pytest/iter11_phase6_full.xml"
+  ],
+  "action_items": [
+    "Delete demo-company notifications whose link.id points to a meeting that no longer exists (14 now), and extend e1_tests _demo_cleanup / test teardown to remove notifications by link.id for every meeting a test deletes, not just notifications of tscheck users.",
+    "Optional: make web multiline Input shrink when text is removed.",
+    "Optional: phase6_full TestSettingsAI::test_ai_toggles needs a checked-in TEST employee near the meeting to assert ai_note (it now gets 'No checked-in employees available nearby' because the demo is clean)."
+  ],
+  "critical_code_review_comments": [
+    "web.py overview: the narrowed() check is correct for overdue_follow_ups, and line 219 (follow-ups calendar) uses the same rule.",
+    "tests/test_fieldpilot_phase6_full.py (testing agent's own suite) still triggered /admin/test/purge-locations on the demo company (at 180 days, 0 points deleted but an audit row was added). Removed in this iteration; purging is covered by the throwaway-company test.",
+    "tests/ui_setup_phase6.py cleanup matched notifications with a regex on 'link', but link is a dict, so nothing was deleted. Fixed to use link.id $in."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_fieldpilot_iter11_retest.py (new)",
+    "/app/backend/tests/test_fieldpilot_phase6_full.py (removed demo-company purge trigger)",
+    "/app/backend/tests/ui_setup_phase6.py (notification cleanup by link.id)"
+  ],
+  "success_rate": {"backend": "100% of retest items (Fix 2/3/4); 33/34 tests across suites (1 data-dependent)", "frontend": "100% (Fix 1 grow, AI-off hide/show, home, bell, notifications)"},
+  "seed_data_creation": "TEST_ branch/department, 2 TEST_ users, 1 TEST_ overdue follow-up, TEST_ UI P6 customer + 2 meetings, 1 purge audit row from phase6_full. All removed by id (users deleted). phase6_full left 2 inactive test_p6/test_imp users, as before. AI features and retention restored (all true / 180).",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Server clock 2026-11-19 ~20:15 UTC (IST 11-20). Demo company id 6aff05fc5d4ca6dedfcb31c3, Siddharth id 6aff05fc5d4ca6dedfcb31d2. Baseline: 7 location.purged audit rows, 858 location points. Use -n 0 for serial runs. ui_setup_phase6.py setup|cleanup makes a report meeting on 2027-03-10; open /report?meeting=<id> as Siddharth to test multiline inputs.",
+  "rca_of_issue": "Orphan notifications: dispatch/reassign tests create TEST meetings assigned to real demo employees (Kavya, Aditi, Siddharth). Accept/decline then notifies the real supervisor Sneha. Teardown deletes the meetings but not the notifications sent to Sneha, because cleanup filters by tscheck user ids. Mitigation: in teardown, delete notifications with link.id in the deleted meeting ids."
+}

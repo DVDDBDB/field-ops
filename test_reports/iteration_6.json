@@ -1,0 +1,54 @@
+{
+  "summary": "Phase 4 (AI planning & routes) tested on backend and mobile web. Backend: 19 new API tests in test_fieldpilot_phase4_api.py, 16 passed and 3 failed. The failures are a 500 on an invalid start_time, a supervisor being able to remove a Fixed stop, and a repeat with no end date being rejected while the UI calls the end date optional. Engine unit tests passed 8/8 (Q-25: 0 Fixed starts moved; Q-26: optimal in 20/20). Route fallback works: the exact message 'Route data unavailable: Google Maps key not configured' appears, totals and all ETA/km/min fields are null, and optimise/why return 503 with that text. The real Claude AI draft works and keeps the Fixed meeting; apply and discard work, and apply writes the audit entry. The AI-failure simulation returns 'AI assistant is unavailable right now' and was switched OFF afterwards. Approval flow, 403 for an out-of-scope supervisor, 403/404 for an unknown employee id, carry-forward (including running it twice), weekly recurrence and 'this'/'future' edits all pass. Mobile: the plan screen, Today/Tomorrow, List/Map/Timeline, the route banner (no km/ETA anywhere), settings chips, up/down reorder (saved after reload), the AI draft sheet (Fixed stop cannot be dropped, discard works), Running late, Navigate URLs, the approval flow (Sneha shortcut, request changes, approve, employee sees the comment and resubmits), Home base card, tracking toggles, the Repeat section, the Edit-meeting sheet scope chips, MeetingCard labels and Phase 1-3 screens all work. Drag-to-reorder had no effect with Playwright mouse events.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "PATCH /api/plans/{id}/{d}", "issue": "start_time '99:99' returns 500 (geo.parse_hhmm raises an uncaught ValueError 'hour must be in 0..23'). It should be 400."},
+      {"endpoint": "POST /api/plans/{id}/{d}/stops/{mid}/remove", "issue": "A supervisor can remove a Fixed meeting from the plan (200), while the AI path always keeps Fixed meetings. There is also no endpoint to put a removed stop back, other than applying an AI draft."},
+      {"endpoint": "POST /api/meetings (repeat)", "issue": "A repeat without until/count returns 400 'Add an end date or a number of occurrences', but meeting-form labels the end date 'Ends on (optional)' and has no count field."},
+      {"endpoint": "review()/submit/touched in plans.py", "issue": "update_note 'Plan updated by <supervisor>' is never cleared on request-changes, approve, or when the employee edits an 'Approved with changes' plan. The UI shows 'Changes requested' or 'Submitted' next to a stale 'Plan updated by Sneha Patil'."},
+      {"endpoint": "carry_forward needs_rescheduling", "issue": "A Needs-rescheduling entry stays on the next day's plan after the source Fixed meeting is cancelled, and there is no way to dismiss it."},
+      {"endpoint": "POST /plans/{id}/{d}/why", "issue": "With no Google Maps key, the route error is checked before the AI call, so 'AI assistant is unavailable right now' can never show for Why this order (only for ai-draft). This is expected but worth knowing."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "plans-approval.tsx", "issue": "After approving or requesting changes and going back, the list still shows the plan as Submitted. The 'plans-awaiting' query is not invalidated or refetched on focus; the API returns an empty list.", "testID": "plans-approval-row-*", "priority": "medium"},
+      {"component": "plan.tsx day chips", "issue": "When the plan is opened from Plan approvals (date passed as YYYY-MM-DD), neither Today nor Tomorrow is shown as selected.", "testID": "plan-day-today/plan-day-tomorrow", "priority": "low"},
+      {"component": "meeting-form Repeat", "issue": "Saving a repeat with no 'Ends on' date fails on the backend, even though the field is labelled optional.", "testID": "meeting-repeat-until", "priority": "medium"}
+    ],
+    "integration_issues": [
+      {"flow": "Drag handle reorder (web)", "issue": "A PanResponder drag with Playwright mouse events (fast and slow, 200px) did not change the order. The up/down buttons do work and the order is saved after reload. Please verify the drag on web and a device.", "affected_testIDs": ["drag-handle-<id>"]}
+    ],
+    "design_issues": [
+      {"screen": "Plan stop list", "issues": ["drag-up/drag-down buttons are 20x21px and the drag handle is 30x36px, below the 44px minimum touch target", "Start point chip 'Current location' is cut off at 375px width ('Current locatio')", "Timeline shows the meeting length ('30 min · Flexible'). This is not travel time, but it may read as minutes, which the no-numbers rule forbids."]},
+      {"screen": "Visits list / meeting detail", "issues": ["The 'Arrived' action button is shown on tomorrow's planned meetings (Phase 3 behaviour)"]}
+    ],
+    "react_native_issues": []
+  },
+  "test_report_links": ["/app/backend/tests/test_fieldpilot_phase4_api.py", "/app/backend/tests/test_fieldpilot_phase4_engine.py", "/app/test_reports/pytest/phase4_api.xml"],
+  "action_items": [
+    "Return 400 for an invalid start_time in plan PATCH: wrap parse_hhmm in try/except and raise bad(...). Check meeting PATCH/POST for the same problem.",
+    "Decide whether a Fixed stop can be removed; if not, block it in remove_stop with 400. Consider an 'add back' or un-exclude endpoint.",
+    "Make the repeat end optional in the backend (cap at the generation window) or require Ends-on/count in the UI.",
+    "Clear update_note on submit/review, and when the employee edits a plan and it goes back to Submitted.",
+    "Invalidate ['plans-awaiting'] after approve/request-changes, or refetch on focus.",
+    "Highlight the right day chip when the plan date equals today or tomorrow.",
+    "Increase the drag up/down hit area to at least 44px (hitSlop) and verify PanResponder drag on web.",
+    "Drop needs_rescheduling entries whose meeting has been cancelled or rescheduled."
+  ],
+  "critical_code_review_comments": [
+    "plans.py is 582 lines, close to the 700-line limit; consider splitting AI, approval and carry-forward into separate modules.",
+    "carry_forward: User.from_mongo(None) will crash if the employee was deleted; guard it.",
+    "remove_stop has no role check (any user who can see the plan, including the employee, can remove stops) and no check that the meeting belongs to the plan.",
+    "Original meetings stay 'planned' on the source day after carry-forward (copy semantics per REQ-161), so both days show the visit until mark_missed runs.",
+    "ai_plan uses model 'claude-sonnet-5-5', which works through emergentintegrations (real responses received)."
+  ],
+  "updated_files": ["/app/backend/tests/test_fieldpilot_phase4_api.py"],
+  "success_rate": {"backend": "89% (24/27 incl. 8 engine tests; Phase 3 regression suite failed 9 tests because of time-of-day wraparound at 23:30 IST, not an app regression)", "frontend": "~92% of requested flows verified; drag gesture unverified"},
+  "seed_data_creation": "TEST_ meetings for Kavya (two carry-forward test meetings plus the carried copy, six weekly occurrences), all cancelled at teardown. Kavya's home base was set to 'TEST_ Andheri' (19.1, 72.9); there is no unset endpoint. A needs_rescheduling entry for the TEST_ fixed meeting remains on Kavya's 2026-11-20 plan. The overdue follow-up 6aff243abd5b3ca101a1829f was added to Siddharth's tomorrow plan as a meeting. Siddharth's tomorrow plan is now Approved, start time 09:30, order changed (first two stops swapped). AI-failure simulation is OFF.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run pytest with -n 0. The Phase 3 suite breaks after about 23:20 IST because hhmm(+40) wraps to the next day. Use dispatch_event('click') for sheet buttons (AI draft include rows, late submit, changes submit). The visits day-forward chevron has no testID; it is at about (337,151) on a 375px viewport. ai-draft accepts a {proposal:{include:[ids]}} test hook to restore excluded stops.",
+  "rca_of_issue": "500 on PATCH plan: geo.parse_hhmm -> time(int(h), int(m)) raises ValueError, which is not converted to 400. Stale approval list: plans-approval useQuery has no focus refetch or invalidation. Repeat 400: visits.create_meeting requires until or count, but the form sends until=undefined when it is empty."
+}

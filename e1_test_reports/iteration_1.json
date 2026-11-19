@@ -1,0 +1,31 @@
+{
+  "iteration": 1,
+  "passed": 15,
+  "failed": 0,
+  "blocked": 1,
+  "bugs": [],
+  "action_items": [
+    {"type": "human_verification", "severity": "medium", "item": "Google sign-in completion (JRN-5/6): the button sends you to Emergent auth and then Google, but finishing a real Google login, and the 'No account found for this Google email...' copy for a valid session with an unknown email, need a real Google account. An invalid session_id returns 4xx 'Google sign-in failed. Please try again.' and no token."},
+    {"type": "note", "severity": "low", "item": "Expo Go on a physical device was not tested. Only the web preview at 390x844 was checked."}
+  ],
+  "retest_needed": true,
+  "checks": [
+    {"criterion": "Login & sessions", "name": "test_tscheck_auth.py", "lane": "backend", "status": "passed", "evidence": "5x POST /auth/login wrong pw -> 401 'Incorrect email or password'; 6th with correct pw -> 429 'Too many attempts. Try again in 15 minutes.' (tscheck user); demo-login 5 roles 200; logout -> /auth/me 401; GET /openapi.json 200"},
+    {"criterion": "Login & sessions", "name": "login-demo-roles-session", "lane": "browser", "status": "passed", "evidence": "wrong pw shows error copy; admin login lands home-admin and survives reload; demo buttons SA/RM/Supervisor/Employee each land on own home; 'Demo' badge visible"},
+    {"criterion": "Google sign-in", "name": "google-signin-starts-flow", "lane": "browser", "status": "passed", "evidence": "'Continue with Google' click navigates via auth.emergentagent.com to accounts.google.com"},
+    {"criterion": "Google sign-in", "name": "google-full-completion", "lane": "browser", "status": "blocked", "evidence": "needs a real Google account; unknown-email copy can't be triggered without a valid Emergent session"},
+    {"criterion": "Company registration & tenant isolation", "name": "test_tscheck_tenant.py", "lane": "backend", "status": "passed", "evidence": "duplicate register -> 4xx 'A user with this email already exists'; new SA GET /users has no demo users; GET /users/{demo_id} 404; company defaults Asia/Kolkata/INR; PATCH /company name persists"},
+    {"criterion": "Company registration & tenant isolation", "name": "register-company-empty-state", "lane": "browser", "status": "passed", "evidence": "register -> SA home with 'No team members yet' + add-first-employee; settings show Asia/Kolkata, INR; name edit persists after reload (first run reloaded before PATCH finished, so the script now waits for the response)"},
+    {"criterion": "Hierarchy & org tree", "name": "test_tscheck_hierarchy.py", "lane": "backend", "status": "passed", "evidence": "org/tree: Meera Nair parent = Priya Sharma; Nikhil Pawar under Sneha and Karthik; PATCH admin manager_id=its RM -> 4xx 'This would create a reporting loop'"},
+    {"criterion": "Hierarchy & org tree", "name": "org-tree-hierarchy", "lane": "browser", "status": "passed", "evidence": "expanded tree shows SA, Admin, both RMs, 4 supervisors, employees; Nikhil Pawar appears twice"},
+    {"criterion": "Employee management", "name": "test_tscheck_employees.py", "lane": "backend", "status": "passed", "evidence": "create returns temporary_password; dup email and missing supervisor rejected; must_change_password true, short pw rejected; reassign 200 + audit entry; supervisor with 1 report deactivate blocked; reset pw invalidates token; deactivated -> me 401 and login 'Your account is deactivated. Contact your admin.'; admin deactivating last SA -> 'A company needs at least one Super Admin'; RM West+South reassign North employee -> 403/404"},
+    {"criterion": "Employee management", "name": "add-person-temp-password", "lane": "browser", "status": "passed", "evidence": "missing supervisor shows 'Choose a supervisor for this field employee'; adding a supervisor shows temp password sheet; profile reports to tscheck Owner"},
+    {"criterion": "Role visibility enforced on backend", "name": "test_tscheck_visibility.py", "lane": "backend", "status": "passed", "evidence": "employee GET other user 403; supervisors see 3/4/4/2 reports; rm.north sees only North, West/South user detail 403, search 'Siddharth' empty"},
+    {"criterion": "Role visibility enforced on backend", "name": "role-visibility-team-switcher", "lane": "browser", "status": "passed", "evidence": "employee home has no People/Org tabs; Sneha team count 4; switcher 'Pooja' (out of scope) empty, 'Kavya' 1 result, one tap opens Kavya Deshmukh profile"},
+    {"criterion": "Configurable permissions & audit log", "name": "test_tscheck_permissions.py", "lane": "backend", "status": "passed", "evidence": "in a tscheck tenant: supervisor PATCH team member 403 -> toggle ON -> 200 -> toggle OFF -> 403; admin PUT /permissions 403; audit newest-first, login.failed recorded, action filter works; supervisor GET /audit 403"},
+    {"criterion": "Configurable permissions & audit log", "name": "permissions-audit-ui", "lane": "browser", "status": "passed", "evidence": "demo Admin has no permissions shortcut/link; tscheck SA toggles 'Supervisors can edit team member profiles' (PUT 200); audit log top entry is a permission change"},
+    {"criterion": "Appearance, layout & platform", "name": "dark-mode-persists", "lane": "browser", "status": "passed", "evidence": "Dark changes the background instantly and persists after reload; Light restores it; screenshots readable at 390x844"},
+    {"criterion": "Appearance, layout & platform", "name": "test_tscheck_auth.py::test_openapi", "lane": "backend", "status": "passed", "evidence": "GET /api/openapi.json 200"}
+  ],
+  "notes": "Seeded demo data was not changed: all writes went to tscheck-registered companies, and permission toggles were done only in a tscheck tenant. Two demo logins were made through the UI and API, which add audit entries only."
+}

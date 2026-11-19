@@ -1,0 +1,86 @@
+{
+ "iteration": 9,
+ "passed": 9,
+ "failed": 0,
+ "bugs": [],
+ "retest_needed": false,
+ "action_items": [
+  {
+   "type": "human_verification",
+   "detail": "Real device push delivery, real inbox email and Google Routes predictive alerts are still human-only (no Maps key)."
+  },
+  {
+   "type": "note",
+   "detail": "The calendar picker path is covered by Playwright fill(), which sets the value the same way picking a date does. A native calendar popup can't be driven in headless Chromium."
+  },
+  {
+   "type": "note",
+   "detail": "Only throwaway tscheck companies were used for the backend fixtures. The demo company was only read: the admin logged in and changed date filters in the URL, and no data was written to it."
+  }
+ ],
+ "checks": [
+  {
+   "criterion": "Web custom date range keyboard typing",
+   "name": "p7-web-custom-date-range-keeps-both",
+   "lane": "browser",
+   "status": "passed",
+   "evidence": "Rerun: fill on Visits/Attendance/Reports/Analytics keeps from+to; keyboard typing '10012026'/'10152026' on Analytics now gives 2026-10-01/2026-10-15 in inputs and URL (no 0002 year)."
+  },
+  {
+   "criterion": "Web custom date range keyboard typing",
+   "name": "p7-web-date-typing-overview-audit-error",
+   "lane": "browser",
+   "status": "passed",
+   "evidence": "New: Overview + Audit log keyboard typing keeps 2026-10-01..2026-10-15 in inputs+URL. from>to (from 11/20/2026, or to 09/01/2026 on Audit) shows 'Start date must be before end date' and URL keeps the last valid range."
+  },
+  {
+   "criterion": "New visit notification on direct create / bulk / import",
+   "name": "test_tscheck_p7_new_visit_notify.py",
+   "lane": "backend",
+   "status": "passed",
+   "evidence": "Throwaway company. POST /meetings for employee -> 201; employee gets 'New visit: <cust> at 10:00, DD Mon'. POST /web/visits/bulk-assign of 3 -> 200; exactly 1 new notification '3 new visits added'. Import 4 rows via /imports/meetings/preview + confirm -> 200; exactly 1 '4 new visits added'."
+  },
+  {
+   "criterion": "Daily summary hours without check-out",
+   "name": "test_tscheck_p7_hours_nocheckout.py",
+   "lane": "backend",
+   "status": "passed",
+   "evidence": "Throwaway company. Check-in, 125 s later a GPS point, no check-out. daily job -> employee summary contains '(no check-out)', not '0h 00m'. briefing job stats/rows also contain '(no check-out)'."
+  },
+  {
+   "criterion": "Phase 7 regression",
+   "name": "p7 backend suites (8 files)",
+   "lane": "backend",
+   "status": "passed",
+   "evidence": "push, alerts, escalation, summaries, attention, predictive, analytics, insights: 8 passed in 157 s."
+  },
+  {
+   "criterion": "Phase 7 regression",
+   "name": "p7-web-exceptions-alert-escalation-ack",
+   "lane": "browser",
+   "status": "passed",
+   "evidence": "passed on rerun"
+  },
+  {
+   "criterion": "Phase 7 regression",
+   "name": "p7-web-attention-summaries-insights",
+   "lane": "browser",
+   "status": "passed",
+   "evidence": "passed on rerun"
+  },
+  {
+   "criterion": "Phase 7 regression",
+   "name": "p7-web-analytics-charts-insights-export",
+   "lane": "browser",
+   "status": "passed",
+   "evidence": "passed on rerun"
+  },
+  {
+   "criterion": "Phase 7 regression",
+   "name": "p7-mobile-manager-home-attention-performance",
+   "lane": "browser",
+   "status": "passed",
+   "evidence": "passed on rerun"
+  }
+ ]
+}

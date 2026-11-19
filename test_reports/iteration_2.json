@@ -1,0 +1,47 @@
+{
+  "summary": "Focused Phase 2 retest of FIX 1-5 + quick regression. Backend: full suite with -n 0 = 66/66 passed (36 Phase 1 + 27 Phase 2 + 3 new retest tests) in ~8 min. Mobile (390x844 web preview), everything checked passed: FIX 1 - Pooja (never consented): Check in enabled -> disclosure -> 'Not now' -> back on Home, Check in is disabled right away (aria-disabled=true, no reload), message 'Location consent is needed to start your day', tapping it does nothing; 'Review location sharing' -> I agree -> Check in enabled -> one tap -> 'Checked in at 21:31' + Tracking on. FIX 2 - 12 points queued offline ('12 waiting to upload'), all uploaded after reconnect (0.8 km). DB check: 20 points, 20 unique client_point_ids, in time order, so no duplicates. FIX 3 - Settings 09:00/08:00 -> error toast + banner 'Working hours must end after they start'. The API returns 400 and the saved start/end did not change. FIX 4 - 'Withdraw consent' -> 'Tap again to confirm — tracking stops' -> second tap withdraws. Home shows 'Checked out' + 'Tracking stopped when consent was withdrawn.' with Check in disabled. After consenting again Check in is enabled and resumes the same record: same attendance id, already_checked_in true, status checked_in, tracking_active true, only 1 attendance doc per day. FIX 5 - With the browser set to Pacific/Kiritimati (UTC+14, already Nov 20) the greeting still showed 'Good evening' in IST. The route history date state used the IST date, and the next-day arrow is disabled on today (opacity 0.4, pointer-events none, tapping does nothing). However the date LABEL showed one day ahead; fixed, see rca. Regression: Live tab list (Pooja Moving / Rahul Idle, '2 checked in today') + 'Map unavailable: Google Maps key not configured'. Amit's route history for the previous working day (Wed 18 Nov) shows the 'Sample data' badge: 18.01 km, 4 stops, 130 points.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "tests/test_fieldpilot_phase2.py (test suite, not the app)", "issue": "The suite cannot be re-run if a run is interrupted. Its cleanup only runs in the module teardown, so a killed run leaves the 8 test users checked in or out for the day and the next run fails 11 tests. Use a per-run cleanup at module start (delete today's non-sample data for TEST_USERS) or document this. The full suite takes about 8 min because of sleeps; always run it in the background."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "app/(app)/route.tsx date label", "issue": "Label built with new Date(`${date}T12:00:00Z`).toLocaleDateString() without a timeZone. On devices at UTC+12 to +14 it showed the next day (e.g. 'Fri 20 Nov' while the data is for Thu 19 Nov IST). FIXED by T1: added timeZone:'UTC' and re-verified under Pacific/Kiritimati.", "testID": "route-date-label", "priority": "LOW"},
+      {"component": "Tracking settings error banner", "issue": "The banner is rendered at the top of the scroll view. The user is at the Save button at the bottom, so only the toast is visible unless they scroll up. Consider scrolling to top on error or showing the error near the Save button.", "testID": "tracking-settings-error", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [],
+    "react_native_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_fieldpilot_phase1.py",
+    "/app/backend/tests/test_fieldpilot_phase2.py",
+    "/app/backend/tests/test_fieldpilot_phase2_retest.py",
+    "/app/backend/tests/test_fieldpilot_scope_probe.py",
+    "/app/backend/tests/cleanup_killed_run.py",
+    "/app/test_reports/pytest/pytest_results.xml"
+  ],
+  "action_items": [
+    "Optional: show the tracking-settings validation error near the Save button (or scroll to top).",
+    "Optional: make test_fieldpilot_phase2.py clean up stale same-day data at module start, so an interrupted run doesn't break the next run.",
+    "Optional: the Profile consent date uses the device timezone (toLocaleDateString without timeZone). Use the company timezone for consistency."
+  ],
+  "critical_code_review_comments": [
+    "engine.ts flush(): the retry policy is correct (keeps the queue on 0/401/403/408/429/5xx, clears only on other 4xx). Points rejected inside a 200 response (not_checked_in, outside_working_hours) are dropped silently, which is acceptable because the server will never accept them.",
+    "TodayCard: disabled={!consented && promptSeen !== false}. On first open promptSeen is null, so Check in briefly renders disabled before storage resolves. Harmless.",
+    "check-in resume: if consent is re-given outside working hours, the check-in falls through to 'existing' and returns already_checked_in true with status still checked_out. The UI then keeps the Check in button enabled with no feedback. Consider returning 400 'Tracking paused: outside working hours' in that case."
+  ],
+  "updated_files": [
+    "/app/mobile/app/(app)/route.tsx (date label timeZone:'UTC')",
+    "/app/backend/tests/test_fieldpilot_phase2_retest.py (new)",
+    "/app/backend/tests/cleanup_killed_run.py (new helper)"
+  ],
+  "success_rate": {"backend": "100% (66/66)", "frontend": "100% of requested fixes verified (one LOW label bug in FIX 5 found and fixed)"},
+  "seed_data_creation": "None. At the end, tracking settings were restored to the exact defaults via PUT. All non-sample attendance, points, consents, timeline, exceptions and tracking_state created by this run were deleted (Pooja, Rahul and leftovers of two interrupted pytest runs). Final DB check: 0 non-sample attendance, 0 consents, 0 non-sample points. Audit entries remain (append-only).",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run the full backend suite in the background (it takes about 8 min): cd /app/backend && nohup python -m pytest tests/ -n 0 -p no:cacheprovider -q --junitxml=/app/test_reports/pytest/pytest_results.xml > /tmp/pytest_run.log &. If a run is killed, clean up with: python tests/cleanup_killed_run.py <UTC ISO start> <comma emails>. The route next-day button is disabled through its wrapper (opacity 0.4 + pointerEvents none), not aria-disabled. To check company-timezone handling, use browser.new_context(timezone_id='Pacific/Kiritimati'). Amit id 6aff05fc5d4ca6dedfcb31cf, Pooja ...d0, Rahul ...d1. Sample route date = previous working day.",
+  "rca_of_issue": "Route date label: the state date (YYYY-MM-DD) was correctly computed in the company timezone by todayLocal(), but the label formatted `${date}T12:00:00Z` in the device timezone, and 12:00Z falls on the next calendar day at UTC+12 and later. Fix: format with timeZone:'UTC'."
+}

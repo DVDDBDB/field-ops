@@ -1,0 +1,57 @@
+{
+  "summary": "Phase 5 (Emergencies & AI Field Assistants), first test run. Backend: new pytest suite test_fieldpilot_phase5_api.py (23/23 pass) plus test_fieldpilot_phase5_voice.py (1/1, Whisper path with an uploaded WAV) and the phase5 engine tests (pass). Covered: notifications list/read/read-all, realtime WS push, dispatcher (top-3 ranking, straight-line label, eta null, location age/stale flag, 403 for out-of-scope Arjun and for FE, 'No checked-in employees available nearby'), preview origin_note/route_error, assign with dispatch_id (notification with Accept/Decline, plan insertion, audit 'AI dispatch accepted'), decline (manager notified '<name> declined: <reason>', meeting unassigned, still visible, actions cleared), accept, non-urgent reassign A->B (plans updated, A notified 'Meeting reassigned'), AI failure simulation (dispatcher ai_note + Fill 503 message), Fill with AI (fields, suggestions never in the past, add/dismiss, audit 'AI follow-up accepted', 400 when empty, 409 after submit), reminders idempotent (due-soon sent once), recurring weekly follow-up creates exactly one next occurrence. UI tested at 375x667: bell + unread badge, notifications screen, tapping opens meeting / follow-ups / plan, Can't take it sheet with reason, Accept from meeting detail, Find best employee sheet, preview with 'Route data unavailable', assign/reassign via 'Assign to…', declined banner, Fill with AI end to end (AI draft badges, badge removed on edit, suggestions Add/Dismiss), AI-failure messages in both places, follow-up Repeat chips + 'Ends on', reminder lead-time setting input, org-screen-header. All core Phase 5 flows work. Found 1 medium bug (stale Accept buttons after reassignment) and a few minor UX issues.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "POST /api/meetings/{id}/assign (reassigning a PENDING urgent visit A->B)", "issue": "notify.resolve_actions is not called for the previous employee. A's 'Urgent visit assigned' notification keeps the Accept / Can't take it buttons. Tapping Accept returns 403 'This meeting is outside your team'. Reproduced via the API (see /tmp/reassign_probe.py pattern): assign to Siddharth, reassign to Aditi, then Siddharth's notification actions are still ['accept','decline']. Fix: call resolve_actions (or clear actions for user=prev_emp) when prev_emp != emp.id."},
+      {"endpoint": "services/reminders.py", "issue": "The overdue trigger only matches status 'open'. Follow-ups that are 'in_progress' and overdue never get an overdue reminder, but the due-soon trigger does include in_progress. Check this against the requirement."},
+      {"endpoint": "POST /api/meetings/{id}/ai-fill", "issue": "Typed 'send quotation by Friday' on a Friday (2026-11-20) became a suggestion dated 2026-11-27 (next Friday). The date may be off by a week. Consider passing today's weekday explicitly in the prompt."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "Report screen / AiFillPanel", "issue": "AI draft fields are not restored after leaving and reopening the report screen. The server keeps meeting.ai_fill.fields, but on reload the notes, work and requirements fields are empty and the badges are gone. Only the 'Added: …' suggestions remain. Users lose the draft if they navigate away.", "testID": "report-notes-input / report-ai-badge-*", "priority": "MEDIUM"},
+      {"component": "DispatchCard preview sheet", "issue": "While the sheet closes after assigning, the title briefly shows 'Assign' and the button shows 'Assign to undefined', because target is set to null before the sheet finishes animating. Cosmetic.", "testID": "dispatch-assign-confirm", "priority": "LOW"},
+      {"component": "Report / follow-up form submit when opened by deep link", "issue": "With no navigation history (direct URL), router.back() after save shows a red toast: \"The action 'GO_BACK' was not handled\". Fall back to router.replace when !router.canGoBack().", "testID": "report-submit-button / follow-up-save-button", "priority": "LOW"}
+    ],
+    "integration_issues": [
+      {"flow": "Urgent reassignment", "issue": "After a pending urgent visit is reassigned, the stale Accept / Can't take it buttons stay on the previous employee's notification (backend root cause above).", "affected_testIDs": ["urgent-accept-<meetingId>", "urgent-decline-<meetingId>"]}
+    ],
+    "design_issues": [
+      {"screen": "Report (AI draft badge)", "issues": ["The 'Confirm' link next to the AI draft badge is a caption Text with a 46x16 px touch target, well under 44 px. Add hitSlop or make it a button."]},
+      {"screen": "Report multiline inputs", "issues": ["Meeting notes, Work completed and Requirements inputs are only about 50 px tall. AI-drafted multi-sentence notes are clipped and the top line is cut off. Use auto-grow or minHeight of about 96 px."]},
+      {"screen": "Home (supervisor Sneha)", "issues": ["Right after login there is a large empty area (about 280 px) between the header and the Team size card. It may be a loading or entering animation; please check."]}
+    ],
+    "react_native_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_fieldpilot_phase5_api.py",
+    "/app/backend/tests/test_fieldpilot_phase5_voice.py",
+    "/app/backend/tests/ui_setup_phase5.py",
+    "/app/test_reports/pytest/phase5_api.xml"
+  ],
+  "action_items": [
+    "In POST /meetings/{id}/assign, clear the urgent Accept/Decline actions on the previous employee's notification when reassigning a pending urgent visit.",
+    "Restore AI draft fields (and badges) from meeting.ai_fill.fields when the report screen reopens before submit.",
+    "Increase the touch target of the AI draft 'Confirm' link to at least 44 px.",
+    "Make the report multiline inputs taller or auto-growing.",
+    "Optional: include 'in_progress' follow-ups in the overdue reminder; check how 'by <weekday>' is resolved when today is that weekday; guard router.back with canGoBack."
+  ],
+  "critical_code_review_comments": [
+    "The dispatcher's no-key ranking uses km*3 as a travel proxy and keeps numbers out of AI reasons using the allowed_numbers check. The AI reasons seen used only engine numbers.",
+    "ai_plan.SIMULATE_FAILURE is a process-global flag. This is fine with a single worker but is not shared across workers.",
+    "AiFillPanel sends the current 'Meeting notes' field as the typed input. After one fill that field holds the AI text, so a second 'Fill with AI' re-feeds AI output as the source.",
+    "The notifications query cache key ['notifications'] is not user-scoped. Make sure logout clears the react-query cache."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_fieldpilot_phase5_api.py (new)",
+    "/app/backend/tests/test_fieldpilot_phase5_voice.py (new)",
+    "/app/backend/tests/ui_setup_phase5.py (new)"
+  ],
+  "success_rate": {"backend": "100% (24/24 phase5 API + voice tests; engine tests pass)", "frontend": "~92% (all Phase 5 flows work; 1 medium and several minor UX issues)"},
+  "seed_data_creation": "Only TEST_-prefixed meetings and follow-ups were created. All were cancelled or completed by id. Working hours were set to 24h during the run and restored to Mon–Sat 09:00–19:00. AI failure simulation is OFF. Side effects on demo users: Kavya Deshmukh was checked in and then checked out today, so she cannot check in again until tomorrow. Siddharth, Kavya, Sneha and Aditi received TEST_ notifications. Siddharth's notification 'read' state changed for a few items, and read-all was run for Kavya.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run: cd /app/backend && export $(grep EXPO_PUBLIC_BACKEND_URL /app/mobile/.env) && python -m pytest tests/test_fieldpilot_phase5_api.py -n 0 -p no:randomly -s. The module fixture sets 24h hours, checks in Siddharth and Kavya, and restores settings. Note that check-in is once per day (after check-out, check-in returns the old checked_out record), so Kavya can only be a dispatch candidate on a day when she has not been checked out. Phase 1 test_seed_team_counts fails (Sneha team 11 vs 4) and the Phase 4 tomorrow-composition and recurrence tests fail. These are from leftover TEST_ users and meetings of earlier runs and date-dependent seed, not Phase 5 regressions. For UI setup use: PYTHONPATH=. python -m tests.ui_setup_phase5 setup|cleanup (state in /tmp/p5_ui_state.json).",
+  "rca_of_issue": "Stale urgent actions: routers/dispatch.py assign() only calls notify.send for prev_emp ('Meeting reassigned') and never resolve_actions. Those are only cleared in accept/decline. Repro: assign urgent to A, reassign to B, then GET /api/notifications as A still shows actions ['accept','decline'], and POST /urgent/accept as A returns 403."
+}

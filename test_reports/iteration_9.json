@@ -1,0 +1,40 @@
+{
+  "summary": "Phase 5 retest of the iteration_8 fixes. All 7 fixes are verified. Backend: new test_fieldpilot_phase5_retest.py passes 2/2. It covers reassigning a pending urgent visit A->B (A's actions become [] and A gets 403 on accept; B has a fresh unread notification with accept/decline and can accept) and overdue reminders for an in_progress follow-up (sent once, second run sends 0). The regression suite test_fieldpilot_phase5_api.py passes 22/23. The one failure is test_candidates, which expects Kavya, but Kavya is already checked out today (known data issue, not a regression). UI checked at 375x667: (2) the AI draft fields, the outcome and all 4 AI draft badges come back after leaving and reopening the report; (3) the Confirm link is 64x44 and removes its badge; (4) the notes, work, requirements and follow-up remarks inputs are 96px tall, and 4-line AI notes fit without clipping; (5) after saving from a direct URL, report and follow-up form show no GO_BACK error and fall back to /meeting/{id} and /follow-ups; (6) the dispatch preview never showed 'Assign to undefined' while closing; reassigning via 'Assign to…' in the UI left no Accept/Can't take it buttons on Siddharth's notifications screen. Sanity checks pass: bell and notifications screen, Find best employee, Fill with AI from typed notes, plan screen. Found 1 new medium bug: a cancelled urgent meeting can still be accepted.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "POST /api/meetings/{id}/cancel + POST /api/meetings/{id}/urgent/accept", "issue": "NEW (medium). Cancelling a meeting whose urgent status is 'pending' does not clear the Accept/Can't take it actions on the employee's 'Urgent visit assigned' notification. answering() also does not check meeting status. Reproduced: meeting 6aff480050e14481f5a048eb was cancelled with urgent.status pending. Aditi then called POST /urgent/accept and got 200. urgent.status became 'accepted' on a cancelled meeting, and Sneha got the notification 'Aditi Kulkarni accepted: Shree Ganesh Electronics'. Fix: in answering(), reject when m['status'] != 'planned'. Also call notify.resolve_actions on cancel, and probably on reschedule or complete too."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "Plan screen", "issue": "Opening /plan?employee=<invalid id> (the API returns 404) shows skeletons forever and no error message.", "testID": "plan-screen", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Report", "issues": ["Multiline inputs have a fixed 96px height and do not grow. Longer AI drafts (more than 4 lines) scroll inside the field. This is acceptable, but auto-grow would be nicer."]}
+    ],
+    "react_native_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_fieldpilot_phase5_retest.py",
+    "/app/backend/tests/test_fieldpilot_phase5_api.py",
+    "/app/test_reports/pytest/phase5_retest.xml"
+  ],
+  "action_items": [
+    "Block urgent accept/decline on meetings that are not 'planned' (cancelled or completed), and clear the urgent notification actions when a meeting is cancelled.",
+    "Optional: show an error state on the plan screen when the plan GET fails."
+  ],
+  "critical_code_review_comments": [
+    "dispatch.assign now calls resolve_actions(mid) before sending B's notification. This is correct, and resolve_actions also marks the old notifications as read.",
+    "report.tsx restores the draft from m.ai_fill.fields on first load. If the user edited the AI text and left without submitting, those edits are lost on reopen, because the server draft wins. Acceptable, but worth noting.",
+    "reminders.py: the overdue trigger now includes in_progress. The dedupe key is per follow-up and due_at, so it stays idempotent."
+  ],
+  "updated_files": ["/app/backend/tests/test_fieldpilot_phase5_retest.py (new)"],
+  "success_rate": {"backend": "100% of retest items (2/2); regression suite 22/23 (1 failure from known data state)", "frontend": "100% of the 7 retested fixes plus sanity checks"},
+  "seed_data_creation": "Only TEST_ meetings and follow-ups were created. They were cancelled by id; the UI fill meeting was completed with a report. A TEST_ follow-up made through the UI form was cancelled. Working hours were set to 24h and then restored to Mon–Sat 09:00–19:00. AI failure simulation is OFF. Side effects: Siddharth and Aditi received TEST_ notifications. Siddharth stays checked in today (he was checked in before this run). A cancelled TEST_ meeting (6aff480050e14481f5a048eb) now has urgent.status 'accepted' because of the bug reproduction.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Retest: cd /app/backend && export $(grep EXPO_PUBLIC_BACKEND_URL /app/mobile/.env) && python -m pytest tests/test_fieldpilot_phase5_retest.py -n 0 -p no:randomly. It reuses the env fixture from test_fieldpilot_phase5_api.py. The overdue test sleeps about 1–2 minutes. Notification objects use 'read' (bool), not read_at. The plan URL needs a real employee id; 'me' returns 404.",
+  "rca_of_issue": "Cancelled urgent accept: routers/dispatch.py answering() only checks employee_id and urgent.status == 'pending'. Cancel never resets urgent or calls notify.resolve_actions, so the pending state and the action buttons survive cancellation."
+}

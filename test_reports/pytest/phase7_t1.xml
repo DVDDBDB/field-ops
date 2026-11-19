@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="10" time="114.784" timestamp="2026-11-19T22:06:01.560064+00:00" hostname="agent-env-a8bfbcd7-e998-43e5-8900-ada6c7833d91"><testcase classname="tests.test_fieldpilot_phase7_t1" name="test_push_capture_deeplink_dead_token_and_logout" time="3.454" /><testcase classname="tests.test_fieldpilot_phase7_t1" name="test_prefs_shape_validation_and_unsubscribe" time="0.941" /><testcase classname="tests.test_fieldpilot_phase7_t1" name="test_alerts_api_flow" time="4.351" /><testcase classname="tests.test_fieldpilot_phase7_t1" name="test_throwaway_admin_cannot_read_other_company_outbox" time="0.278" /><testcase classname="tests.test_fieldpilot_phase7_t1" name="test_summaries_jobs_scope_and_ai_guard" time="21.770"><failure message="AssertionError: assert {'6aff05fc5d4...0d6cf31d8549'} &lt;= {'6aff05fc5d4...a6dedfcb31d5'}&#10;  &#10;  Extra items in the left set:&#10;  '6aff688fc2540d6cf31d8549'">S = {'adm': ({'Authorization': 'Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI2YWZmMDVmYzVkNGNhNmRlZGZjYjMxYzgiLC...I6MTc5NTczMDc2MiwidHlwZSI6ImFjY2VzcyJ9.RD52XcoIIQJgvHT5nK4BeKb0-7xRXrAjdHZSsDcgTBQ'}, '6aff05fc5d4ca6dedfcb31d2'), ...}
+
+    def test_summaries_jobs_scope_and_ai_guard(S):
+        db = _db()
+        from core.models import utcnow
+        start = utcnow()
+        adm, sup, sid = S["adm"][0], S["sup"][0], S["sid"][0]
+        d = (__import__("datetime").date.today() - timedelta(days=1)).isoformat()
+        created = []
+        try:
+            r1 = requests.post(f"{B}/admin/test/run-job", headers=adm, json={"job": "daily", "date": d}, timeout=120).json()
+            r2 = requests.post(f"{B}/admin/test/run-job", headers=adm, json={"job": "daily", "date": d}, timeout=120).json()
+            print("daily", d, r1, r2)
+            assert r2["created"] == 0
+            b1 = requests.post(f"{B}/admin/test/run-job", headers=adm, json={"job": "briefing", "date": d}, timeout=180).json()
+            b2 = requests.post(f"{B}/admin/test/run-job", headers=adm, json={"job": "briefing", "date": d}, timeout=180).json()
+            print("briefing", b1, b2)
+            assert b2["created"] == 0
+            mine = requests.get(f"{B}/summaries", headers=sid).json()["items"]
+            assert all(s["kind"] == "daily" for s in mine)
+            team_ids = {p["id"] for p in requests.get(f"{B}/users", headers=sup).json()["items"]}
+            for s in requests.get(f"{B}/summaries", headers=sup, params={"kind": "team"}).json()["items"][:3]:
+                full = requests.get(f"{B}/summaries/{s['id']}", headers=sup).json()
+&gt;               assert {r["employee_id"] for r in full["rows"]} &lt;= team_ids
+E               AssertionError: assert {'6aff05fc5d4...0d6cf31d8549'} &lt;= {'6aff05fc5d4...a6dedfcb31d5'}
+E                 
+E                 Extra items in the left set:
+E                 '6aff688fc2540d6cf31d8549'
+
+tests/test_fieldpilot_phase7_t1.py:213: AssertionError</failure></testcase><testcase classname="tests.test_fieldpilot_phase7_t1" name="test_ai_toggle_off_assistant_and_summaries" time="0.415" /><testcase classname="tests.test_fieldpilot_phase7_t1" name="test_needs_attention_shape" time="0.157" /><testcase classname="tests.test_fieldpilot_phase7_t1" name="test_analytics" time="7.203" /><testcase classname="tests.test_fieldpilot_phase7_t1" name="test_customer_insights_and_apply" time="75.800" /><testcase classname="tests.test_fieldpilot_phase7_t1" name="test_customer_without_history" time="0.270" /></testsuite></testsuites>

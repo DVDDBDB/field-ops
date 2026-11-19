@@ -1,0 +1,42 @@
+{
+  "summary": "Retest of the iteration_6 fixes, backend and mobile web at 375px. New suite test_fieldpilot_phase4_retest.py: 7 of 8 pass. Fixed: (1) start_time 99:99, abc or 25:00 now returns 400 'Enter the start time as HH:MM'. (2) Removing a Fixed stop returns 400 'Fixed meetings stay in the plan…' for both supervisor and employee. Removing a Flexible stop works and it appears in response.removed; restore puts it back, a second restore returns 400 and an unknown id returns 404. (3) A weekly repeat with no until/count returns 201 with 8 Tuesday occurrences, all within 60 days. (5) Needs-rescheduling entries disappear when the Fixed meeting is cancelled, and dismiss works. (7) The awaiting list empties after approve. Still failing: (4) update_note is cleared on submit, approve and request-changes, but NOT when the employee edits an 'Approved with changes' plan, which goes back to Submitted. Regression run of the phase4 api and engine suites (carry-forward and recurrence deselected): 22 passed, 1 skipped, and 1 failure that is test data, not a regression (the overdue follow-up was added to the plan in iteration 6, so pending_tasks is empty). Mobile: drag handle reorder with slow mouse drag WORKS (row 1 moved to position 3 and the order was kept after reload). The Tomorrow chip is highlighted when the plan is opened from Plan approvals (date=2026-11-20). A '2026-12-11' date chip is shown for other dates. The supervisor sees no Remove button on the Fixed Powai stop and 12 on Flexible stops. The 'Removed from plan' section appears and 'Add back' restores the stop. The approvals list shows 'Nothing to approve' after approving and going back. Up/down buttons are 44x36 and the drag handle is 44x44. The 'Current location' chip fits (138px, ends at x=331). 'Arrived' shows on today's meeting and not on tomorrow's. Needs-rescheduling Dismiss removes the section and does not open the meeting. A Repeat Weekly (Fri) meeting with an empty 'Ends on (optional)' saved (201). Sanity: route banner text is exact, timeline and list show no km/Leave/ETA, Map shows 'Map unavailable', and a real AI draft sheet opened and was discarded.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "plans.touched() (employee edits an Approved/Approved-with-changes plan)", "issue": "Status goes back to Submitted, but update_note 'Plan updated by Sneha Patil' is kept. Seen in the UI after an employee drag reorder: 'Submitted · Plan updated by Sneha Patil'. Fix: set upd['update_note']=None in the employee branch of touched()."},
+      {"endpoint": "POST /plans/{id}/{d}/stops/{mid}/restore", "issue": "The restored stop is not put back in 'order', so it moves to the end of the list (Dadar went from position 1 to the end) instead of its earlier or time-based position. Minor UX."},
+      {"endpoint": "Recurring series (open-ended)", "issue": "There is no API or UI to end or cancel a series. An open-ended weekly series keeps generating occurrences forever through extend_all, and cancelling single occurrences does not stop it. Consider 'Cancel this and future' (set series active=false or until)."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "plan.tsx status row", "issue": "Shows a stale 'Plan updated by <supervisor>' next to 'Submitted' after the employee edits (backend root cause above).", "testID": "plan-update-note", "priority": "low"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Plan", "issues": ["The 'Plan tomorrow with AI' label is shown for any non-today date (e.g. 2026-12-11). Consider 'Plan this day with AI'.", "The needs-rescheduling card is a Pressable that opens the meeting, with a Dismiss button nested inside. It works on web (Dismiss did not navigate), but check that on a device."]},
+      {"screen": "meeting-form", "issues": ["When the form is opened near midnight, the default start time wrapped to 00:00 (a meeting was created on 2026-11-20 at 00:00-00:30 without choosing a time). Edge case."]}
+    ],
+    "react_native_issues": []
+  },
+  "test_report_links": ["/app/backend/tests/test_fieldpilot_phase4_retest.py", "/app/backend/tests/ui_setup_iter7.py", "/app/backend/tests/cleanup_iter7.py", "/app/test_reports/pytest/phase4_retest.xml", "/app/test_reports/pytest/phase4_api_regress.xml"],
+  "action_items": [
+    "In plans.touched(), clear update_note when the employee's change sends the plan back to Submitted.",
+    "Optional: on restore, insert the meeting back into plan.order (e.g. by start time) rather than at the end.",
+    "Optional: add a way to end or cancel a recurring series, which matters now that open-ended repeats are allowed.",
+    "Optional: rename 'Plan tomorrow with AI' for dates other than tomorrow."
+  ],
+  "critical_code_review_comments": [
+    "plans.py is 614 lines, close to the 700-line limit; split the AI, approval and carry-forward parts.",
+    "dismiss_reschedule and restore_stop have no role check and no audit entry (any user who can see the plan can call them). restore_stop also does not check that mid belongs to this plan's excluded list beyond string membership. That is acceptable but not validated against the meeting date.",
+    "carry_forward still calls User.from_mongo(None) if the employee was deleted (not addressed since iteration 6).",
+    "recurrence.generate sets generated_until=horizon when no occurrence is made, which is fine. Open-ended series are limited only by the 60-day rolling window."
+  ],
+  "updated_files": ["/app/backend/tests/test_fieldpilot_phase4_retest.py", "/app/backend/tests/ui_setup_iter7.py", "/app/backend/tests/cleanup_iter7.py"],
+  "success_rate": {"backend": "88% (7/8 retest items; regression 22/23 with 1 test-data failure)", "frontend": "100% of the requested retest UI items verified (10/10). The only visible defect is the stale update_note."},
+  "seed_data_creation": "Kavya: open-ended TEST_ series (pytest), weekly Fri UI series TEST_ ui_open_repeat, and Fixed TEST_ nr/nr_ui meetings on 2026-12-10. All were cancelled, and both new series were set active=false in the DB by id. Admin end-of-day was run for 2026-12-10 only; no other meetings existed that day, and its needs-rescheduling entries on Kavya's 2026-12-11 plan were cancelled or dismissed. Siddharth's 2026-11-20 plan: order changed by the drag test (Dadar Wholesale moved, then restored to the end), and the final status is Approved by Sneha (approved via UI). AI failure simulation not used.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run pytest with -n 0. The retest suite uses explicit dates via the 'tomorrow' plan date and skips the end-of-day test if any other meetings are planned on 2026-12-10. Drag reorder on web works with page.mouse down, then ~30 small moves 30 ms apart, then up. test_tomorrow_demo_composition in the phase4 api suite fails because Siddharth's overdue follow-up was added to a plan in iteration 6, so there are no pending tasks; this is test data. Siddharth's 2026-11-20 plan has 13 stops, including copies that accumulated from earlier runs.",
+  "rca_of_issue": "Stale update_note: touched() sets status='submitted' in the employee branch but never sets update_note=None; only submit() and review() clear it."
+}

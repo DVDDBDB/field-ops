@@ -1,0 +1,34 @@
+{
+  "summary": "Retest of the 3 root E2E issues. BUG 1 FIXED: on the Home card, the status pill changed right away after the server replied. Arrived took 0.32s to show In progress and Depart took 0.21s to show Report pending. In the Visits list, 'Check in with reason' (3858 m away) showed In progress in 0.21s. In meeting detail, Depart showed Report pending in 0.22s. Completing the report took the card to Completed. Firing Arrived twice quickly sent only 1 POST /arrive. BUG 2 FIXED: POST report with outcome 'positive' returns 422 with the exact list of allowed outcomes. Missing outcome or empty notes return 400 'Add notes and an outcome to complete this visit'. PATCH with a bad outcome returns 422 and leaves the report unchanged. These checks were added to test_fieldpilot_phase3.py, which passes 29/29. UX 3 WORKS: date and time pickers tested in the meeting form, the follow-up form, the report follow-up section, visit history custom range and tracking settings. Defaults: Today and 23:30, the next half-hour in IST. The calendar grid has prev/next month and Today/Tomorrow, and past days are disabled when minDate is set. The time sheet has 96 slots, and a value off the 15-minute grid (23:59) is added as its own slot. End to end: a meeting scheduled for Tomorrow 10:30 opened its detail page. A follow-up created for 23 Nov 11:45 shows in My follow-ups. A report with a follow-up on 22 Nov 14:15 was saved to the DB. A follow-up at a past time today shows the error 'Follow-up date must be in the future'.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "TimeField web sheet (src/pickers.tsx)", "issue": "The slot list always opens at 00:00. The ScrollView contentOffset is not applied on react-native-web. With the default 23:30, or the tracking end time 23:59, the user has to scroll about 1500px to reach the selected slot. Fix: scroll to the slot with ref.scrollTo({y}) in onLayout or useEffect.", "testID": "time-picker-slots", "priority": "MEDIUM"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Visit history > Custom range", "issues": ["At 375px the From and To fields are too narrow: the value shows as 'Sun, 1 ...' and the placeholder as 'Choos...'. The 'Custom' chip is clipped at the right edge. Put From and To on their own row, with Apply below or as a full-width button."]},
+      {"screen": "Report / follow-up form time picker", "issues": ["When the date is today, past slots can still be picked. The server rejects them, so this is only a usability issue. Late at night (after 23:30) the default nextSlot is capped at 23:30, which is already past, so the default follow-up is rejected until the user changes the date."]}
+    ],
+    "react_native_issues": []
+  },
+  "test_report_links": ["/app/backend/tests/test_fieldpilot_phase3.py", "/app/backend/tests/ui_setup_iter5.py", "/app/test_reports/pytest/pytest_phase3_iter5.xml"],
+  "action_items": [
+    "TimeField (web): scroll the slot list to the current value or the next slot when the sheet opens. contentOffset has no effect on web.",
+    "Visit history custom range: fix the truncated From/To fields and the clipped 'Custom' chip at 375px.",
+    "Optional: when the date is today, disable or hide past time slots in the follow-up pickers."
+  ],
+  "critical_code_review_comments": [
+    "queue.ts applyResult writes the server meeting into ['meeting', id] and every ['meetings', ...] list, including the Home list ['meetings','home',uid], then invalidates them. Correct.",
+    "The MeetingActions inFlight ref guard plus disabled={!!busy} prevents duplicate requests. Verified: 1 POST.",
+    "The report follow-up defaults stay empty for about 1s until the ['meetings-today'] query loads. The effect then fills them in (Today and 23:30), so this is fine.",
+    "Not verified: whether the 'Check in with reason' sheet finishes closing after success. The screenshot taken 0.2s after the pill updated still showed it, probably mid-animation."
+  ],
+  "updated_files": ["/app/backend/tests/test_fieldpilot_phase3.py (added invalid-outcome 422 assertions for POST and PATCH, plus the missing-outcome and empty-notes 400 checks)", "/app/backend/tests/ui_setup_iter5.py (new UI setup/cleanup helper)"],
+  "success_rate": {"backend": "100% (29/29)", "frontend": "100% of retest flows pass (1 medium picker UX issue, 2 minor design issues)"},
+  "seed_data_creation": "None kept. The 3 demo meetings for Siddharth (6aff243abd5b3ca101a1828d/e/f) were reset to planned and their arrival/departure/report removed. Deleted: the TEST meeting, 2 TEST follow-ups, the attendance record, the consent, 11 timeline events, tracking_state, 3 location_points and 1 gps_jump exception. Tracking settings restored to Mon-Sat 09:00-19:00, grace 60.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run pytest with -n 0. ui_setup_iter5.py setup widens hours, then consents and checks in Siddharth. cleanup <mids...> resets those meetings and restores everything. On web, grant geolocation with page.context.grant_permissions and set_geolocation. Use dispatch_event('click') for sheet buttons. Picker slot testIDs: time-picker-slot-HHMM; day testIDs: date-picker-day-YYYY-MM-DD.",
+  "rca_of_issue": "Before the fix, a status change only showed after the 30s refetch because the mutation response was not written into the list caches. It is now written into each cached copy, and the fix is verified. The time-slot scroll issue happens because RN-web ignores the ScrollView contentOffset prop."
+}

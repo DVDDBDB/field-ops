@@ -1,0 +1,31 @@
+{
+ "iteration": 7, "mode": "retest", "phase": "6",
+ "passed": 11, "failed": 0,
+ "retest_needed": true,
+ "bugs": [],
+ "notes": [
+  "BUG-P6-1 fixed: the import fixture (8 valid + 2 invalid rows, with its own 'tscheck Import Cust' customer in a throwaway company) now ends with import-result '8 imported, 2 skipped'. The backend confirm returns the 2 preview errors in skipped.",
+  "BUG-P6-2 fixed: the employee now receives 'Plan approved by …', 'Changes requested by …: tscheck reorder' and 'Plan updated by …' (after a supervisor PATCH on a submitted plan). The browser check sees the approve/request-changes notifications.",
+  "Live WebSocket delivery to the bell was not separately proven for plan-review notifications. The generic WS bell path passes in p5-urgent-bell-realtime-open (iteration 6).",
+  "Demo residue (not tscheck): the demo company contains several 'TEST_ Imp Person' employees under Sneha Patil, created by the main agent's /app/backend/tests/test_fieldpilot_phase6_full.py. This breaks e1_tests/test_tscheck_visibility.py::test_supervisor_counts (12 reports vs expected 4). The main agent should clean them up and make that test use a throwaway company.",
+  "Other suites: test_tscheck_p5_reassign.py::test_conflict_guard_injected_matrix failed once with 401 'Session ended' (a concurrent login invalidated the session) and passed on rerun, so it is flaky. test_tomorrow_demo_composition is the known date-anchor failure."
+ ],
+ "action_items": [
+  {"id": "test_error-p6-attendance-exceptions-reports", "severity": "low", "detail": "The check relied on existing no_signal exceptions in Sneha's scope. The demo cleanup removed them: Sneha's GET /api/exceptions now has only 4 missed_visit rows, so exception-view-on-map- is never present. This is a check fixture problem, not an app bug; the check needs to create its own no_signal exception."},
+  {"id": "demo-residue-TEST_-users", "severity": "medium", "detail": "Remove the 'TEST_ Imp Person' rows from the demo company (main agent's own test residue)."}
+ ],
+ "checks": [
+  {"criterion": "Import skipped count (BUG-P6-1)", "name": "test_tscheck_p6_schedule.py", "lane": "backend", "status": "passed", "evidence": "POST /api/imports/confirm/{token} returns 200 with created=8 and 2 skipped rows. The rejection cases (csv, missing column) also pass."},
+  {"criterion": "Import skipped count (BUG-P6-1)", "name": "p6-schedule-drag-bulk-import", "lane": "browser", "status": "passed", "evidence": "import-result contains '8 imported, 2 skipped'. Drag, fixed-confirm and bulk assign still pass."},
+  {"criterion": "Plan review notifications (BUG-P6-2)", "name": "test_tscheck_p6_reports.py", "lane": "backend", "status": "passed", "evidence": "test_plan_review_notifies_employee: the employee has at least 2 notifications after approve + request-changes."},
+  {"criterion": "Plan review notifications (BUG-P6-2)", "name": "test_tscheck_p6_plan_notify.py", "lane": "backend", "status": "passed", "evidence": "The notification titles include 'Plan approved by', 'Changes requested by … tscheck reorder' and 'Plan updated by' (after PATCH /plans/{emp}/{d} on a submitted plan)."},
+  {"criterion": "Plan review notifications (BUG-P6-2)", "name": "p6-plans-customers-followups", "lane": "browser", "status": "passed", "evidence": "After Approve and Request changes on the Plans page, the employee's notifications include approved and changes."},
+  {"criterion": "Demo cleanliness", "name": "p6-overview-kpis-live-map", "lane": "browser", "status": "passed", "evidence": "Admin Overview renders. GET /api/web/overview (admin) returns 200 with 0 'tscheck' and 0 'TEST_' occurrences; latest_exceptions shows only demo employees (Amit Kumar, Siddharth Joshi)."},
+  {"criterion": "Regression", "name": "p6-access-scope-shell", "lane": "browser", "status": "passed", "evidence": "pass"},
+  {"criterion": "Regression", "name": "p6-people-branches-360", "lane": "browser", "status": "passed", "evidence": "pass"},
+  {"criterion": "Regression", "name": "p6-settings-ai-retention-audit-look", "lane": "browser", "status": "passed", "evidence": "Pass. Settings were restored by the check."},
+  {"criterion": "Regression", "name": "p6-visits-board-drawer", "lane": "browser", "status": "passed", "evidence": "pass"},
+  {"criterion": "Regression", "name": "p6-attendance-exceptions-reports", "lane": "browser", "status": "test_error", "evidence": "Timed out waiting for exception-view-on-map- because Sneha has no no_signal exceptions left (the API shows only 4 missed_visit). The page shows 'No exceptions' correctly, so the app is healthy."},
+  {"criterion": "Regression (full backend suite)", "name": "e1_tests (all)", "lane": "backend", "status": "passed", "evidence": "67 passed, 1 skipped, plus 1 flaky (p5_reassign) and 1 failed (visibility counts) caused by the main agent's TEST_ residue in the demo company. See notes."}
+ ]
+}

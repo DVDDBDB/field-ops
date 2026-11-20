@@ -9,6 +9,9 @@ import { storage } from "@/src/utils/storage";
 import { uploadForm } from "@/src/utils/upload";
 
 const KEY = "visit_queue_v1";
+const FILE_IDS_KEY = "visit_file_ids_v1";
+/** Custom-form photo/signature answers point at a queued upload until it syncs (REQ-372). */
+export const LOCAL_FILE_PREFIX = "local:";
 
 export type QueuedFile = {
   uri: string;
@@ -31,6 +34,7 @@ export type QItem = {
 };
 
 let items: QItem[] = [];
+let fileIds: Record<string, string> = {}; // upload client id → server file id
 let loaded = false;
 let flushing = false;
 let lastError: string | null = null;
@@ -49,6 +53,12 @@ async function load() {
     items = typeof raw === "string" ? JSON.parse(raw) : Array.isArray(raw) ? (raw as QItem[]) : [];
   } catch {
     items = [];
+  }
+  const ids = await storage.getItem(FILE_IDS_KEY, "{}" as string);
+  try {
+    fileIds = typeof ids === "string" ? JSON.parse(ids) : ((ids as unknown as Record<string, string>) ?? {});
+  } catch {
+    fileIds = {};
   }
   loaded = true;
   emit();
@@ -73,9 +83,33 @@ async function persistLocalFile(f: QueuedFile): Promise<QueuedFile> {
   }
 }
 
+async function rememberFile(item: QItem, res: unknown) {
+  const id = (res as { id?: string } | null)?.id;
+  if (item.kind !== "file" || !id) return;
+  // keep the most recent 200 mappings (a form being filled may reference uploads made minutes ago)
+  fileIds = Object.fromEntries([...Object.entries(fileIds).filter(([k]) => k !== item.id), [item.id, id]].slice(-200));
+  await storage.setItem(FILE_IDS_KEY, JSON.stringify(fileIds));
+}
+
+/** Swap "local:<client id>" answers for the uploaded file ids. Files are queued before the report, so they're already synced. */
+function resolveAnswers(body: Record<string, unknown> | undefined) {
+  const a = body?.custom_answers as Record<string, unknown> | undefined;
+  if (!a) return body;
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(a)) {
+    out[k] = typeof v === "string" && v.startsWith(LOCAL_FILE_PREFIX) ? (fileIds[v.slice(LOCAL_FILE_PREFIX.length)] ?? null) : v;
+  }
+  return { ...body, custom_answers: out };
+}
+
 async function send(item: QItem, queued: boolean) {
   if (item.kind === "file") {
     const f = item.file!;
+    if (Platform.OS === "web" && f.uri.startsWith("blob:")) {
+      // a blob: URL dies with the browser tab; don't let a dead file block the whole queue forever
+      const alive = await fetch(f.uri).then((r) => r.ok).catch(() => false);
+      if (!alive) throw new ApiError("This file is no longer on this device. Attach it again.", 410);
+    }
     const fields: Record<string, string> = { kind: f.kind, owner_type: f.ownerType, owner_id: f.ownerId, client_id: item.id, queued: String(queued) };
     if (f.duration_s != null) fields.duration_s = String(f.duration_s);
     let res: Response;
@@ -92,10 +126,13 @@ async function send(item: QItem, queued: boolean) {
       const data = await res.json().catch(() => null);
       throw new ApiError(typeof data?.detail === "string" ? data.detail : "Upload failed. Try again.", res.status);
     }
-    return res.json();
+    const out = await res.json();
+    await rememberFile(item, out); // server de-dupes by client_id, so a retry after a crash maps to the same file
+    return out;
   }
   const path = { arrive: "arrive", depart: "depart", report: "report" }[item.kind];
-  return api(`/meetings/${item.meetingId}/${path}`, { method: "POST", body: { ...item.body, at: item.at, client_id: item.id, queued } });
+  const body = item.kind === "report" ? resolveAnswers(item.body) : item.body;
+  return api(`/meetings/${item.meetingId}/${path}`, { method: "POST", body: { ...body, at: item.at, client_id: item.id, queued } });
 }
 
 /** Put the server's answer into every cached copy of the meeting so cards update immediately. */
@@ -144,11 +181,11 @@ export async function flushVisits(): Promise<void> {
  * save it on the device and sync later. `offlineCheck` re-applies server rules locally before queueing.
  */
 export async function runVisitAction(
-  input: Omit<QItem, "id" | "at"> & { offlineCheck?: () => void },
+  input: Omit<QItem, "id" | "at"> & { offlineCheck?: () => void; id?: string },
 ): Promise<"sent" | "queued"> {
   await load();
-  const { offlineCheck, ...rest } = input;
-  let item: QItem = { ...rest, id: newClientId(), at: new Date().toISOString() };
+  const { offlineCheck, id, ...rest } = input;
+  let item: QItem = { ...rest, id: id ?? newClientId(), at: new Date().toISOString() };
   const enqueue = async () => {
     offlineCheck?.();
     if (item.file) item = { ...item, file: await persistLocalFile(item.file) };

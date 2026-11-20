@@ -145,7 +145,8 @@ def meeting_out(m: dict, tz: str) -> dict:
                                            "synced_later", "edited_by", "transcript")}
         report.update({"outcome_label": OUTCOMES.get(rep.get("outcome"), rep.get("outcome")),
                        "submitted_at": iso(rep.get("submitted_at")), "edited_at": iso(rep.get("edited_at")),
-                       "submitted_time": geo.hhmm(tz, rep["submitted_at"]) if rep.get("submitted_at") else None})
+                       "submitted_time": geo.hhmm(tz, rep["submitted_at"]) if rep.get("submitted_at") else None,
+                       "custom": rep.get("custom")})
     dep = m.get("departure")
     return {
         "id": str(m["_id"]), "customer": {"id": m["customer_id"], "name": m["customer_name"]},
@@ -160,7 +161,7 @@ def meeting_out(m: dict, tz: str) -> dict:
         "arrival": _fix(m.get("arrival"), tz), "departure": _fix(dep, tz), "report": report,
         "cancel": {"reason": m["cancel"]["reason"], "by": m["cancel"].get("by"), "at": iso(m["cancel"]["at"])} if m.get("cancel") else None,
         "time_on_site_label": tr.hours_label(dep["time_on_site_min"]) if dep else None,
-        "is_demo": m.get("is_demo", False),
+        "is_demo": m.get("is_demo", False), "task_type_id": m.get("task_type_id"), "leave_flag": m.get("leave_flag"),
         "carried_from_label": m.get("carried_from_label"), "repeat_label": m.get("repeat_label"),
         "sequence": m.get("sequence"), "eta_at": iso(m.get("eta_at")),
         "recurrence_id": m.get("recurrence_id"), "carried_from_id": m.get("carried_from_id"),

@@ -120,3 +120,12 @@ async def record(
 
 ACTION_LABELS.update({ALERT_ACKNOWLEDGED: "Alert acknowledged", ALERT_RESOLVED: "Alert resolved",
                       EMPLOYEE_REMINDED: "Employee reminded", AI_CUSTOMER_ACTION: "AI customer action applied"})
+
+LEAVE_DECIDED = "leave.decided"
+EXPENSE_DECIDED = "expense.decided"
+EXPENSE_PAID = "expense.paid"
+AI_CHAT_ACTION = "ai.chat_action_confirmed"
+AI_WORKLOAD = "ai.workload_applied"
+SETTINGS_HR = "settings.hr_updated"
+ACTION_LABELS.update({LEAVE_DECIDED: "Leave decided", EXPENSE_DECIDED: "Expense decided", EXPENSE_PAID: "Expense marked paid",
+                      AI_CHAT_ACTION: "AI chat action confirmed", AI_WORKLOAD: "AI workload change applied", SETTINGS_HR: "HR settings updated"})

@@ -64,8 +64,10 @@ async def put_prefs(body: PrefsIn, ctx: Ctx = Depends(get_ctx)):
         if cat not in channels.CATEGORIES:
             raise bad(f"Unknown category: {cat}")
         for k, v in ch.items():
-            if k not in ("push", "email"):
-                raise bad("In-app notifications are always on; choose push or email")
+            if k not in ("push", "email", "whatsapp"):
+                raise bad("In-app notifications are always on; choose push, email or WhatsApp")
+            if k == "whatsapp" and cat not in channels.WHATSAPP_CATEGORIES:
+                raise bad("WhatsApp is available for Urgent, Follow-ups, Alerts and Summaries")
             cur[cat][k] = bool(v)
     await db.users.update_one({"_id": user["_id"]}, {"$set": {"notification_prefs": cur}})
     user["notification_prefs"] = cur

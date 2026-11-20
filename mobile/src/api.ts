@@ -75,6 +75,7 @@ export type PersonSummary = { id: string; name: string; role: Role; role_label: 
 
 export type Person = {
   id: string;
+  travel_mode?: "two_wheeler" | "car";
   name: string;
   email: string;
   phone: string | null;

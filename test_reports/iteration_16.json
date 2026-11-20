@@ -1,0 +1,36 @@
+{
+  "summary": "REQ-372 mobile test (Expo web at 375x667, TEST_ field employee under Arjun, 3 TEST_ meetings at Jangpura, 2 with 'Installation (Demo)'). (1) BLOCKER on web, which I fixed: the signature pad's captureRef failed with \"Cannot find module 'html2canvas-pro'\". react-native-view-shot 6.1.1 needs the optional peer dependency html2canvas-pro on web. I ran `yarn add html2canvas-pro@^2.4.4` and restarted mobile. (2) ONLINE path PASS: filled serial, units, type, photo and signature, then Complete visit. The order was POST /files 201 x2, then /report 200. report.custom.answers.photo and .sign are 24-hex ids that exist in db.files with owner_id = meeting id. (3) OFFLINE path PASS: I blocked /api/** with page.route abort. The UI showed 'Photo saved · uploads when online', 'Signature saved · uploads when online' and the toast 'Report saved on this device…'. The meeting showed 'Completed · waiting to sync' and '3 items waiting to sync'. The queue held [file, file, report] with answers 'local:<id>'. On reconnect the queue flushed in order. I made the first POST /files and the first POST /report reach the server but fail on the client (connection reset). The retries were deduplicated: one file per client_id, a single report and a single 'report' history event. The final answers are the uploaded file ids, and the mapping is stored in visit_file_ids_v1. (4) Regression PASS: on a meeting without a form, offline Arrive, Depart, a Phase 3 report photo attachment and the report were queued [arrive, depart, file, report]. All of them synced (200/200/201/200) and show 'Synced later'. (5) Missing mapping: the code sets the answer to null, and the server returns 'Fill in Customer signature'. That message was seen in the UI when the signature failed. The rule is already covered by test_fieldpilot_phase8_t1. All TEST data was removed by id.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "app/(app)/meeting/[id].tsx", "issue": "The condition is `q.error || !m ? <ErrorState/>`. After an offline report submit the meeting query is invalidated, the refetch fails, and the screen briefly showed 'Couldn't load this / Can't reach the server' even though cached data existed. Show cached data when m exists, and only show ErrorState when !m. This was intermittent and also predates this change.", "testID": "meeting screen", "priority": "MEDIUM"}
+    ],
+    "integration_issues": [
+      {"flow": "Signature on web (fixed by T1)", "issue": "html2canvas-pro was missing, so captureRef rejected and no signature could be saved on web. The required signature then blocked every Installation report on web. Fixed by adding the dependency. Native was not affected.", "affected_testIDs": ["custom-field-sign", "custom-field-sign-save"]},
+      {"flow": "Signature fully offline on web (web preview only)", "issue": "With context.set_offline(True), react-native-view-shot loads html2canvas-pro lazily with import(), and that chunk can't be fetched offline: 'html2canvas-pro is required on web… Failed to fetch'. This does not affect native. It only matters if the web build must sign offline before any signature was taken online. Possible fix: a static import in a CustomForm.web.tsx, or preloading the module when the form mounts.", "affected_testIDs": ["custom-field-sign-save"]}
+    ],
+    "design_issues": [],
+    "react_native_issues": []
+  },
+  "test_report_links": ["/app/backend/tests/ui_setup_iter16.py", "/app/backend/tests/check_iter16_db.py"],
+  "action_items": [
+    "Keep html2canvas-pro in mobile/package.json (added by T1) and commit yarn.lock.",
+    "meeting/[id].tsx: render cached m when a refetch fails offline. Use `!m ? ErrorState : …` and optionally show an error banner.",
+    "Optional: preload html2canvas-pro on web when the custom form mounts, so an offline web signature works.",
+    "Code review (queue.ts): on web, a queued file's blob: URL dies on page reload. toFormDataPart then throws, send() maps that to status 0, which is retryable, so the head item blocks the whole visit queue forever. This predates this change (Phase 3). Treat a fetch(blob) failure as non-retryable, or store data URLs.",
+    "Code review: if a queued form file fails without a retry (413/400/403), the report that follows resolves the answer to null. The server returns 'Fill in <label>' and the report is dropped from the queue, with only lastError shown. The spec accepts this, but the user loses the whole report. Consider keeping the report as a draft."
+  ],
+  "critical_code_review_comments": [
+    "queue.ts resolveAnswers and the id passthrough are correct. Files are always queued before the report, because enqueue is forced while items.length > 0, so the mappings exist when the report is sent.",
+    "Server dedupe by (company, uploader, client_id) worked. The retry returned 201 with the same file id.",
+    "Signature uploads use kind='photo' (PNG). This is fine, and validate_answers only checks that the file is on the meeting.",
+    "Leftover files: a replaced photo or a redone signature stays as a meeting attachment, because nothing deletes the earlier upload. Minor."
+  ],
+  "updated_files": ["/app/mobile/package.json (+html2canvas-pro ^2.4.4)", "/app/mobile/yarn.lock", "/app/backend/tests/ui_setup_iter16.py (new)", "/app/backend/tests/check_iter16_db.py (new)"],
+  "success_rate": {"backend": "n/a (mobile only; server-side linkage verified in DB)", "frontend": "100% of REQ-372 flows after the html2canvas-pro fix (online, offline with retry dedupe, Phase 3 regression)"},
+  "seed_data_creation": "TEST_ I16 Emp user plus 3 TEST_ i16 meetings, 8 files, attendance/consent/sessions, 7 timeline_events, 1 tracking_state and 13 audit_logs. All were deleted by id or user_id. Demo users and Amit were not touched.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run `python tests/ui_setup_iter16.py setup` to create the user, check them in and create the meetings (state in /tmp/iter16_state.json). Run `cleanup` to remove it all. check_iter16_db.py <idx> dumps the answers and files. To simulate offline while letting the JS chunks load, use page.route('**/api/**') abort instead of context.set_offline. The localStorage values are JSON encoded twice. Drawing on custom-field-sign with mouse down/move/up works.",
+  "rca_of_issue": "Web signature failure: react-native-view-shot's RNViewShot.web.ts loads html2canvas-pro with a dynamic import, and the package is an optional peer dependency that was not installed."
+}

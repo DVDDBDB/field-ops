@@ -6,8 +6,16 @@ import { DemoBadge } from "@/components/common";
 import { Header } from "@/components/shell/Header";
 import { cn } from "@/lib/utils";
 import { VisitDrawerHost } from "@/components/VisitDrawer";
+import { AskAI } from "@/components/AskAI";
+import { useApi } from "@/lib/hooks";
 
 
+
+function ApprovalsBadge() {
+  const q = useApi("/approvals", { refetchInterval: 60000 });
+  const n = q.data?.counts?.total || 0;
+  return n ? <span data-testid="nav-approvals-badge" className="ml-auto rounded-full bg-[#8DB295] px-1.5 text-[10px] font-bold leading-[18px] text-[#0A120D]">{n}</span> : null;
+}
 
 function Sidebar() {
   const s = useSession();
@@ -41,6 +49,7 @@ function Sidebar() {
               <>
                 <n.icon className={cn("h-[18px] w-[18px]", isActive ? "text-[#8DB295]" : "text-white/45 group-hover:text-white/80")} />
                 {n.label}
+                {n.badge ? <ApprovalsBadge /> : null}
               </>
             )}
           </NavLink>
@@ -69,6 +78,7 @@ export function AppShell() {
           <Outlet />
         </main>
         <VisitDrawerHost />
+        <AskAI />
       </div>
     </div>
   );

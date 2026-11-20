@@ -6,6 +6,7 @@ import { OfflineScreen, Splash } from "@/src/status-screens";
 import { NotificationsProvider } from "@/src/notifications";
 import { PushTapHandler } from "@/src/push";
 import { TrackingProvider } from "@/src/tracking/provider";
+import { AskAIButton } from "@/src/phase8/AskAIButton";
 
 /** Auth guard for every signed-in screen. */
 export default function AppLayout() {
@@ -20,6 +21,7 @@ export default function AppLayout() {
       <NotificationsProvider>
         <PushTapHandler />
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.surface } }} />
+        <AskAIButton />
       </NotificationsProvider>
     </TrackingProvider>
   );

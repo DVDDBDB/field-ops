@@ -14,7 +14,7 @@ from services.visibility import scope_filter
 
 AI_FEATURES = {"why_order": "Why this order", "plan_ai": "Plan with AI", "dispatch_reason": "Dispatcher AI reason",
                "fill_ai": "Fill with AI", "follow_up_suggestions": "Follow-up suggestions",
-               "assistant": "Supervisor Assistant", "predictive": "Predictive Alerts", "customer_insights": "Customer Insights",
+               "ask_ai": "Ask AI", "assistant": "Supervisor Assistant", "predictive": "Predictive Alerts", "customer_insights": "Customer Insights",
                "ai_summaries": "AI summaries", "analytics_insights": "Analytics insights"}
 AI_OFF = "This AI feature is turned off by your admin"
 MAX_RANGE_DAYS = 93

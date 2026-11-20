@@ -1,7 +1,8 @@
 import { useNavigate, NavLink } from "react-router-dom";
 import { useState } from "react";
-import { BellRing, LogOut, Menu, Monitor, Moon, Sun } from "lucide-react";
+import { BellRing, Link2, LogOut, Menu, Monitor, Moon, Sun } from "lucide-react";
 import { NotificationPrefsDialog } from "@/components/NotificationPrefsDialog";
+import { ConnectionsDialog } from "@/components/ConnectionsDialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useAuth } from "@/lib/auth";
 import { useThemePref } from "@/lib/theme";
@@ -59,6 +60,7 @@ export function Header() {
   const { session, logout } = useAuth();
   const navigate = useNavigate();
   const [prefs, setPrefs] = useState(false);
+  const [connections, setConnections] = useState(false);
   const u = session.user;
   return (
     <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-border bg-background/85 px-6 backdrop-blur-md xl:px-8" data-testid="app-header">
@@ -93,6 +95,9 @@ export function Header() {
             <DropdownMenuItem onClick={() => setPrefs(true)} data-testid="notification-prefs-menu-item">
               <BellRing className="mr-2 h-4 w-4" /> Notification preferences
             </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => setConnections(true)} data-testid="connections-menu-item">
+              <Link2 className="mr-2 h-4 w-4" /> Connections (WhatsApp, Calendar)
+            </DropdownMenuItem>
             <DropdownMenuItem
               data-testid="logout-button"
               onClick={async () => {
@@ -106,6 +111,7 @@ export function Header() {
         </DropdownMenu>
       </div>
       <NotificationPrefsDialog open={prefs} onOpenChange={setPrefs} />
+      <ConnectionsDialog open={connections} onOpenChange={setConnections} />
     </header>
   );
 }

@@ -1,7 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
-import { View } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -10,7 +9,8 @@ import { useSession } from "@/src/auth";
 import { Option, SelectField } from "@/src/select";
 import { useTheme } from "@/src/theme";
 import { useToast } from "@/src/toast";
-import { Banner, Button, ErrorState, Input, ScreenHeader, Skeleton, space } from "@/src/ui";
+import { Banner, Button, Chip, ErrorState, Input, ScreenHeader, Skeleton, space, T } from "@/src/ui";
+import { View } from "react-native";
 import { TempPasswordSheet } from "@/src/temp-password";
 
 type Form = {
@@ -22,9 +22,10 @@ type Form = {
   region_ids: string[];
   manager_id: string;
   additional_supervisor_ids: string[];
+  travel_mode: "two_wheeler" | "car";
 };
 
-const EMPTY: Form = { name: "", email: "", phone: "", employee_code: "", role: "", region_ids: [], manager_id: "", additional_supervisor_ids: [] };
+const EMPTY: Form = { name: "", email: "", phone: "", employee_code: "", role: "", region_ids: [], manager_id: "", additional_supervisor_ids: [], travel_mode: "two_wheeler" };
 
 export default function PersonForm() {
   const { id } = useLocalSearchParams<{ id?: string }>();
@@ -57,6 +58,7 @@ export default function PersonForm() {
         region_ids: p.region_ids,
         manager_id: p.manager_id ?? "",
         additional_supervisor_ids: p.additional_supervisor_ids,
+        travel_mode: p.travel_mode ?? "two_wheeler",
       });
       setLoaded(true);
     }
@@ -112,6 +114,7 @@ export default function PersonForm() {
         if (form.name !== p.name) body.name = form.name;
         if (phone !== (p.phone ?? null)) body.phone = phone;
         if ((form.employee_code || null) !== (p.employee_code ?? null)) body.employee_code = form.employee_code;
+        if (form.travel_mode !== (p.travel_mode ?? "two_wheeler")) body.travel_mode = form.travel_mode;
         if (!limited) {
           if (form.email !== p.email) body.email = form.email;
           if (form.role !== p.role) body.role = form.role;
@@ -193,6 +196,21 @@ export default function PersonForm() {
             prefix="+91"
           />
           <Input label="Employee code" testID="person-form-code-input" value={form.employee_code} onChangeText={set("employee_code")} placeholder="e.g. ACM-301" autoCapitalize="characters" />
+          {editing && form.role === "field_employee" ? (
+            <View style={{ gap: space.xs }}>
+              <T variant="label" color="onSurfaceTertiary">Vehicle (travel allowance rate)</T>
+              <View style={{ flexDirection: "row", gap: space.sm }}>
+                {(
+                  [
+                    ["two_wheeler", "Two-wheeler"],
+                    ["car", "Car"],
+                  ] as const
+                ).map(([k, l]) => (
+                  <Chip key={k} label={l} selected={form.travel_mode === k} onPress={() => setForm((f) => ({ ...f, travel_mode: k }))} testID={`person-form-vehicle-${k}`} />
+                ))}
+              </View>
+            </View>
+          ) : null}
           {!limited ? (
             <SelectField
               label="Role"

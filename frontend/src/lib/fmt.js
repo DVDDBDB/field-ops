@@ -45,7 +45,7 @@ export const STATUS_TONE = {
 export const PRIORITY_TONE = { urgent: "error", high: "orange", medium: "info", low: "neutral" };
 export const LIVE_TONE = { moving: "success", idle: "warning", no_signal: "error", checked_out: "neutral", not_checked_in: "neutral" };
 export const FU_TONE = { open: "info", in_progress: "orange", done: "success", cancelled: "neutral" };
-export const ATT_TONE = { checked_in: "success", checked_out: "info", not_checked_in: "neutral", day_off: "neutral" };
+export const ATT_TONE = { checked_in: "success", checked_out: "info", not_checked_in: "neutral", day_off: "neutral", on_leave: "warning", holiday: "info" };
 
 // Hex values for Google Maps markers (map canvas can't read CSS vars).
 export const HEX = { success: "#306E45", warning: "#C88A14", error: "#B23B3B", info: "#2F5E8C", orange: "#B4541E", neutral: "#7C837E" };

@@ -1,5 +1,5 @@
 import os
-from datetime import datetime
+from datetime import date as date_cls, datetime
 from typing import Optional
 
 import httpx
@@ -60,6 +60,10 @@ class SettingsIn(BaseModel):
     briefing_offset_min: Optional[int] = None
     weekly_summary_time: Optional[str] = None
     email_summaries: Optional[bool] = None
+    max_break_min: Optional[int] = None
+    ask_ai_rate_per_hour: Optional[int] = None
+    expense_rates: Optional[dict[str, float]] = None
+    expense_limits: Optional[dict[str, Optional[float]]] = None
 
 
 @router.get("/tracking/settings")
@@ -99,6 +103,14 @@ async def put_settings(body: SettingsIn, ctx: Ctx = Depends(require_roles(SA, AD
         if unknown:
             raise bad(f"Unknown AI feature: {', '.join(sorted(unknown))}")
         upd["ai_features"] = {**{k: True for k in AI_FEATURES}, **(current.get("ai_features") or {}), **upd["ai_features"]}
+    if "expense_rates" in upd:  # Phase 8: rate changes only affect new claims (rate is snapshotted on each claim)
+        if set(upd["expense_rates"]) - {"two_wheeler", "car"} or any(v is None or not 0 < v <= 100 for v in upd["expense_rates"].values()):
+            raise bad("Rates must be for two_wheeler or car, between ₹0 and ₹100 per km")
+        upd["expense_rates"] = {**(current.get("expense_rates") or tr.SETTINGS_DEFAULTS["expense_rates"]), **upd["expense_rates"]}
+    if "expense_limits" in upd:
+        if any(v is not None and v < 0 for v in upd["expense_limits"].values()):
+            raise bad("Policy limits can't be negative")
+        upd["expense_limits"] = {**(current.get("expense_limits") or tr.SETTINGS_DEFAULTS["expense_limits"]), **upd["expense_limits"]}
     new = {**current, **upd}
     await db.companies.update_one({"_id": to_oid(ctx.company_id)}, {"$set": {"tracking_settings": new}})
     changed = {k: v for k, v in upd.items() if current.get(k) != v}
@@ -350,6 +362,10 @@ async def live(q: Optional[str] = None, ctx: Ctx = Depends(get_ctx)):
 async def user_locations(user_id: str, date: Optional[str] = None, ctx: Ctx = Depends(get_ctx)):
     await ensure_visible(ctx, user_id)
     date = date or geo.local_date(ctx.company.timezone, utcnow())
+    try:
+        date_cls.fromisoformat(date)
+    except ValueError:
+        raise bad("Use YYYY-MM-DD for the date")
     pts = await tr.day_points(user_id, ctx.company.timezone, date)
     return {"items": [point_out(p, ctx.company.timezone) for p in pts]}
 

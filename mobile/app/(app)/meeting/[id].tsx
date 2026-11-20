@@ -110,7 +110,7 @@ export default function MeetingScreen() {
           <Skeleton height={140} />
           <Skeleton height={100} />
         </View>
-      ) : q.error || !m ? (
+      ) : !m ? (
         <ErrorState message={(q.error as Error)?.message ?? "Not found"} onRetry={() => q.refetch()} />
       ) : (
         <ScrollView contentContainerStyle={{ padding: space.lg, gap: space.xl, paddingBottom: insets.bottom + space.xl }} refreshControl={<RefreshControl refreshing={q.isRefetching} onRefresh={() => { q.refetch(); }} tintColor={colors.brandPrimary} />}>
@@ -165,6 +165,14 @@ export default function MeetingScreen() {
                     </View>
                   ) : null,
                 )}
+                {m.report.custom
+                  ? Object.entries(m.report.custom.answers).map(([k, v]) => (
+                      <View key={k} style={{ gap: 2 }} testID={`meeting-report-custom-${k}`}>
+                        <T variant="label" color="muted">{m.report!.custom!.labels[k] ?? k}</T>
+                        <T>{typeof v === "boolean" ? (v ? "Yes" : "No") : Array.isArray(v) ? v.join(", ") : /^[a-f0-9]{24}$/.test(String(v)) ? "Attached (see files)" : String(v)}</T>
+                      </View>
+                    ))
+                  : null}
                 {m.report.transcript ? (
                   <View style={{ gap: 2 }} testID="meeting-report-transcript">
                     <T variant="label" color="muted">Voice transcript</T>

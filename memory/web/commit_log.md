@@ -31,3 +31,25 @@
 - **Date**: 2026-11-19T22:56Z
 - **Changes**: new `components/DateInput.jsx` (`DateInput` keeps keystrokes local; commits only a full YYYY-MM-DD with year ≥ 2000 after a 600 ms pause, or immediately on blur/Enter; incomplete input reverts on blur. `DateRangeInputs` rejects from > to with "Start date must be before end date"). Used by RangeControl (Overview, Visits, Attendance, Reports, Analytics), Audit from/to, Schedule date, Plans date, Route history date. Functional-update fix in `useFilters` kept.
 - **Files modified**: components/DateInput.jsx (new), components/filters.jsx, components/RouteHistoryDialog.jsx, pages/Audit.jsx, pages/Plans.jsx, pages/Schedule.jsx
+
+## Iteration 4 — Phase 8 web UI (Ask AI, Approvals, Leave, Expenses, Task types/forms, Workload, Integrations)
+- **Commit**: base 1e41c6ddc2067f9bb29a9a5c9a95bddda7cc66ea (changes uncommitted in working tree — auto-commit pending)
+- **Date**: 2026-11-20T04:20Z
+- **Changes**:
+  - Floating Ask AI (components/AskAI.jsx) in AppShell: history, cards with deep links (employee card → /live?focus=), Confirm/Cancel action cards, rate-limit/unavailable notices; hidden when `ai_features.ask_ai` false or `/ask-ai/status` disabled. Fixed "destroy is not a function" (useEffect returned scrollIntoView's value).
+  - Routes /approvals (tabs Plans/Leave/Expenses + counts, nav badge), /leave (team table, balances, who's-off calendar), /expenses (claims, detail w/ receipt via AuthImage, Admin "Mark paid", report with status totals + PDF/Excel)
+  - Settings: new sections Leave & holidays (leave types, holidays, max break), Expenses (rates ₹/km, daily limits), Task types & forms (form builder with DnD reorder, versions), Integrations (WhatsApp Cloud API + test, Google Calendar setup notes; admins only); AI features adds "Ask AI" toggle + Ask AI messages/hour
+  - PATCH /task-types and /leave-types replace the whole doc → web always sends every field
+  - MeetingDialog: Task type select (default "Visit", sets default duration); sends task_type_id
+  - VisitDrawer: custom form answers (CustomFormAnswers.jsx, version chip, photo/signature via authenticated blob) + "Employee on leave — reassign" banner; MeetingCard plane icon for leave_flag
+  - Schedule: "Balance workload" (WorkloadDialog.jsx: /workload?date=tomorrow → Apply → preview /workload/apply confirm:false → Confirm)
+  - Header user menu: Connections dialog (WhatsApp opt-in via /me/whatsapp, Google Calendar connect/disconnect/reconnect); Notification prefs gets WhatsApp column only when the company connected WhatsApp, otherwise shows "WhatsApp not connected — …"
+  - PersonDialog (edit, field employee): Vehicle (travel allowance rate) select → travel_mode
+  - Reports: new "Visit custom forms" kind (/reports/visit-forms, PDF/Excel)
+- **Files modified**: App.js, components/{AskAI,AuthImage,Decisions,WorkloadDialog,ConnectionsDialog,CustomFormAnswers,NotificationPrefsDialog,MeetingDialog,VisitDrawer}.jsx, components/shell/{AppShell.jsx,Header.jsx,nav.js}, components/people/PersonDialogs.jsx, components/schedule/MeetingCard.jsx, pages/{Approvals,Leave,Expenses,Settings,Schedule,Reports,Attendance}.jsx, pages/settings/Phase8Settings.jsx, lib/{api.js,fmt.js}
+- **Mobile files referenced**: mobile/app/(app)/{workload,connections,approvals,leave,expenses,ask-ai,notification-settings,person-form,meeting/[id]}.tsx, mobile/src/phase8/{CustomForm,AskAIButton,DecideSheet}.tsx
+
+## Iteration 5 — Mark paid date defaults to today
+- **Date**: 2026-11-20T04:53Z
+- **Changes**: Expenses detail "Paid on" defaults to today in the company timezone (useToday); Detail keyed by expense id so the form resets per expense.
+- **Files modified**: frontend/src/pages/Expenses.jsx

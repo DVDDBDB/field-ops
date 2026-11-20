@@ -1,0 +1,53 @@
+{
+  "summary": "Phase 8 (Ask AI & Workforce Ops) tested on the public URLs. Backend: the regression suite (phase8 + phase7, 18 tests) passes. The new T1 suite tests/test_fieldpilot_phase8_t1.py passes 11/11. It covered workload preview (Rahul Yadav 7 -> Pooja Verma 2, preview only), approvals demo counts (leave 1 Pooja, expenses Amit Food 350 + Pooja Parking/Toll 120, FE 403), holidays CRUD, leave types and balances, task types with default Visit, the Installation form on Amit's 10:00 meeting, and the report custom-form guard on a TEST meeting ('Fill in Unit serial number', 'Fill in Customer signature', invalid dropdown). It also covered breaks on a TEST checked-in user, expense PDF/XLSX, TA preview, receipt validation, Ask AI (exact out-of-scope copy, Hinglish, action cancel/confirm 409, the toggle as Super Admin and the rate limit, both restored) and integrations (masked token, +91 validation, gcal connect 400). Mobile (375x667): every requested flow works, with no page errors. Two functional bugs were found: travel allowance always uses the car rate, and the Ask AI fact guard throws away correct answers when a value is stored as 2.0.",
+  "backend_issues": {
+    "critical": [
+      {"endpoint": "GET /api/expenses/travel-allowance, POST /api/expenses (Travel allowance)", "issue": "Every employee gets the car rate of Rs 10/km. In hr.py:265, ctx.user.model_dump().get('travel_mode') is always None because the User model has no travel_mode field (extra='ignore'). It then falls back to the company default_travel_mode, which is 'car' (services/tracking.py:37). There is also no API or UI to set an employee's vehicle. Siddharth got 17.28 km x Rs 10 = Rs 172.8, but JRN expects the two-wheeler rate of Rs 4/km. The seeded demo TA used Rs 4, which is inconsistent.", "priority": "HIGH"},
+      {"endpoint": "POST /api/ask-ai/messages (fact guard)", "issue": "The fact guard throws away correct answers when a tool returns floats. ai_plan.numbers_in(json.dumps(data)) reads 2.0 as the string '2.0', but the LLM writes '2', so the number is flagged as unsupported. 'Who in my team has pending leave requests?' came back as a bare 'Here's what I found.' (log: 'Ask AI dropped numbers {2}'; Pooja's leave days=2.0). Fix: normalise numbers in numbers_in/allowed_numbers, e.g. strip a trailing '.0' and trailing zeros.", "priority": "HIGH"}
+    ],
+    "minor": [
+      {"endpoint": "PUT /api/integrations/whatsapp", "issue": "Saving any token makes the integration show connected:true straight away, before /test succeeds. It should show 'saved, not verified'. The token is masked correctly (••••••3456)."},
+      {"endpoint": "PUT /api/me/whatsapp", "issue": "The phone number is only validated when opt_in=true. With opt_in=false any string is saved."},
+      {"endpoint": "PATCH /api/task-types/{tid}", "issue": "No 404 for an unknown id: tt_out(None) raises a 500. form_id is also not checked to exist."},
+      {"endpoint": "POST /api/meetings/{id}/report", "issue": "Signature and photo answers are any non-empty string. The server does not check that a file id exists or belongs to the uploader (sending 'abc' passes the required-field check)."},
+      {"endpoint": "GET /api/reports/expenses", "issue": "by_status sums the claimed amount, not approved_amount, for approved and paid rows. paid_date on /paid is not validated."},
+      {"endpoint": "GET /api/workload", "issue": "The 'area' label uses only the first picked visit. The line says 'Lajpat Nagar II visits', but the second visit is Defence Colony."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "Ask AI FAB", "issue": "The floating button covers content in the bottom-right corner: the home 'Exceptions' tile, the Break card 'Start break' button and the Daily summaries WhatsApp switch in Notification settings. Scroll views need bottom padding of about 72px.", "testID": "ask-ai-fab", "priority": "medium"}
+    ],
+    "integration_issues": [
+      {"flow": "Ask AI language", "issue": "In a conversation that was all English, the answer to 'Remind Amit to submit his reports' came back in Hinglish ('Main Amit Kumar ko yeh reminder bhejne ke liye ready hoon...'). A fresh conversation answered in English, so this is intermittent.", "affected_testIDs": ["ask-ai-msg-assistant"]}
+    ],
+    "design_issues": [
+      {"screen": "Expenses / Approvals", "issues": ["Expense dates show as raw ISO (2026-11-19), while leave dates are formatted (25 Nov)."]},
+      {"screen": "Leave", "issues": ["The From placeholder is cut off ('Choose a d...').", "Cancel request happens immediately with no confirmation.", "The balance cards do not show pending days."]},
+      {"screen": "Report custom form", "issues": ["The 'Installed unit photo' field looks like a text input ('Add photo') rather than a button."]}
+    ],
+    "react_native_issues": []
+  },
+  "test_report_links": ["/app/backend/tests/test_fieldpilot_phase8_t1.py", "/app/test_reports/pytest/p8_t1.xml", "/app/test_reports/pytest/p8_regression.xml"],
+  "action_items": [
+    "Make travel_mode a field on the User model and add a way to set it for each employee in the users API and the profile UI. Use two_wheeler (Rs 4) as the TA fallback so it matches REQ-354 and JRN, or separate the TA default from the plan default_travel_mode.",
+    "Fix the fact guard's number normalisation in services/ai_plan.numbers_in (2.0 should equal 2). This also affects Phase 5 explain.",
+    "Add bottom padding or an inset for the Ask AI FAB on scroll screens.",
+    "Make Ask AI answer in the language of the latest user message.",
+    "Minor fixes: WhatsApp should not show connected before a successful test; 404 on PATCH task-types; check that signature/photo answers are real file ids; use approved amounts in the expense report by_status; format expense dates.",
+    "Test hygiene: the teardown in test_fieldpilot_phase8.py does not remove the notifications it creates ('Leave request/approved', 'Expense approved/paid' for Amit/Arjun/Pooja). I deleted 15 of them by title and time window. The existing tests also use localhost and need -n 1 with PYTHONPATH=/app/backend."
+  ],
+  "critical_code_review_comments": [
+    "hr.py:265: model_dump() drops the unknown travel_mode, so per-user vehicle rates never apply.",
+    "askai.ask(): the user message is stored before the LLM call, so failed AI calls still count towards the rate limit. Concurrent requests can also go past the limit (race).",
+    "apply_leave: the overlap query is not scoped by company_id (low risk because user ids are unique).",
+    "hr.py is 722 lines, over the 700-line guideline. Consider splitting it into leave, expenses and forms modules."
+  ],
+  "updated_files": ["/app/backend/tests/test_fieldpilot_phase8_t1.py"],
+  "success_rate": {"backend": "100% of the 29 automated tests pass; 2 functional bugs found by review and probing", "frontend": "about 95% (all flows work; FAB overlap and Ask AI language issue)"},
+  "seed_data_creation": "Temporary TEST_ P8 field employees (created via the Admin API, checked in, then hard-deleted by id along with their attendance, sessions and consent). One TEST_ install meeting (deleted). One TEST_ holiday (deleted). A TEST_ui sick leave for Amit, applied and cancelled in the UI, then deleted. Ask AI conversations I created (deleted). Amit's whatsapp field, set to +919876543210 opt_in=false by the integration test, was $unset. The WhatsApp integration was saved and then deleted (it was not connected before). Settings are back to ask_ai_rate_per_hour=30, ai_features.ask_ai=true and max_break_min=60. No demo leave or expense was decided, no workload confirm was run, and no demo employee was checked in. Audit-log entries naming TEST_ were left in place (19).",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run the backend tests from /app/backend with PYTHONPATH=/app/backend and -n 1 (pytest.ini adds xdist). Demo: Rahul has 7 visits tomorrow and Pooja 2. Amit's first meeting today (Ansari Nagar 10:00) uses the Installation form. Mobile routes: /report?meeting=<id>, /approvals, /workload, /leave, /expenses, /connections, /notification-settings, /ask-ai. Pickers use date-picker-day-YYYY-MM-DD. On web, sheet buttons sometimes need evaluate('e=>e.click()') because of the slide animation.",
+  "rca_of_issue": "TA rate: the User pydantic model (core/models.py) does not define travel_mode, and the config is extra='ignore', so the per-user value is lost. The fallback, company default_travel_mode, is 'car' (Phase 5 default). Fact guard: NUM_RE runs on json.dumps output, where floats keep '.0'."
+}

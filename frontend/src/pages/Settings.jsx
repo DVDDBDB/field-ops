@@ -7,6 +7,7 @@ import { Banner, Card, DemoBadge, ErrorBox, Field, Loading, PageHeader, Select, 
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
+import { Holidays, Integrations, LeaveTypes, TaskTypesForms } from "@/pages/settings/Phase8Settings";
 
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const NUM = {
@@ -17,9 +18,11 @@ const NUM = {
   unproductive_min_visits: ["Unproductive: fewer visits than"], unproductive_idle_min: ["Unproductive: idle more than (min)"],
   daily_summary_offset_min: ["Daily summary after working day ends (min)", "Default 30"], briefing_offset_min: ["End-of-day AI briefing after day ends (min)", "Default 45"],
   geofence_radius_m: ["Default check-in radius (m)", "Arrival/departure must be within this distance of the site"], follow_up_reminder_min: ["Follow-up reminder before (min)"],
+  max_break_min: ["Maximum break (min)", "Longer breaks raise “Long break: N min” to the supervisor. Default 60"], ask_ai_rate_per_hour: ["Ask AI messages per user per hour", "Default 30"],
 };
+const EXPENSE_LIMITS = ["Fuel", "Food", "Lodging", "Parking/Toll", "Other"];
 const AI = [["why_order", "Why this order"], ["plan_ai", "Plan with AI"], ["dispatch_reason", "Dispatcher AI reason"], ["fill_ai", "Fill with AI"], ["follow_up_suggestions", "Follow-up suggestions"],
-  ["assistant", "Supervisor Assistant"], ["predictive", "Predictive Alerts"], ["customer_insights", "Customer Insights"], ["ai_summaries", "AI summaries"], ["analytics_insights", "Analytics insights"]];
+  ["assistant", "Supervisor Assistant"], ["predictive", "Predictive Alerts"], ["customer_insights", "Customer Insights"], ["ai_summaries", "AI summaries"], ["analytics_insights", "Analytics insights"], ["ask_ai", "Ask AI"]];
 
 function Toggle({ id, label, hint, checked, onChange, disabled }) {
   return (
@@ -151,6 +154,7 @@ export default function Settings() {
   const sections = [
     ["company", "Company"], ["tracking", "Tracking"], ["radius", "GPS radius"], ["routes", "Route preferences"], ["alerts", "Alerts & summaries"],
     session.capabilities.manage_permissions && ["permissions", "Permissions"], ["categories", "Categories"],
+    ["leave", "Leave & holidays"], ["expenses", "Expenses"], ["task-types", "Task types & forms"], editable && ["integrations", "Integrations"],
     isSA && ["ai", "AI features"], isSA && ["retention", "Location retention"],
   ].filter(Boolean);
   const sec = sections.find(([k]) => k === f.get("section"))?.[0] || "company";
@@ -160,7 +164,40 @@ export default function Settings() {
     if (sec === "company") return <Company />;
     if (sec === "permissions") return <Permissions />;
     if (sec === "categories") return <Categories editable={editable} />;
+    if (sec === "task-types") return <TaskTypesForms editable={editable} />;
+    if (sec === "integrations") return <Integrations editable={editable} />;
     if (!s) return q.error ? <ErrorBox error={q.error} /> : <Loading rows={5} />;
+    if (sec === "leave")
+      return (
+        <div className="space-y-6">
+          <LeaveTypes editable={editable} />
+          <Holidays editable={editable} />
+          <SettingsSection key="br" title="Breaks" testId="settings-breaks" s={s} editable={editable} keys={["max_break_min"]} render={(v, set) => nums(["max_break_min"], v, set)} />
+        </div>
+      );
+    if (sec === "expenses")
+      return <SettingsSection key="ex" title="Expense rates & limits" testId="settings-expenses" s={s} editable={editable} keys={["expense_rates", "expense_limits"]} render={(v, set) => (
+        <>
+          <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Travel allowance rate (₹ per GPS km)</p>
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            {[["two_wheeler", "Two-wheeler"], ["car", "Car"]].map(([k, l]) => (
+              <Field key={k} label={`${l} (₹/km)`} htmlFor={`set-rate-${k}`}>
+                <input id={`set-rate-${k}`} type="number" min={0} step="0.5" className="fp-input" value={v.expense_rates?.[k] ?? ""} onChange={(e) => set({ expense_rates: { ...v.expense_rates, [k]: e.target.value === "" ? "" : Number(e.target.value) } })} data-testid={`settings-rate-${k}-input`} />
+              </Field>
+            ))}
+          </div>
+          <p className="text-xs text-muted-foreground">New claims use the new rate. Existing claims keep theirs.</p>
+          <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Daily policy limit per type (₹)</p>
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+            {EXPENSE_LIMITS.map((k) => (
+              <Field key={k} label={k} htmlFor={`set-limit-${k}`}>
+                <input id={`set-limit-${k}`} type="number" min={0} className="fp-input" value={v.expense_limits?.[k] ?? ""} onChange={(e) => set({ expense_limits: { ...v.expense_limits, [k]: e.target.value === "" ? "" : Number(e.target.value) } })} data-testid={`settings-limit-${k.replace("/", "-")}-input`} />
+              </Field>
+            ))}
+          </div>
+          <p className="text-xs text-muted-foreground">Claims above the limit are flagged “Over policy limit” for approvers, not blocked.</p>
+        </>
+      )} />;
     if (sec === "tracking")
       return <SettingsSection key="t" title="Tracking" testId="settings-tracking" s={s} editable={editable} keys={["working_days", "start", "end", "interval_s", "min_distance_m", "inactivity_min", "low_accuracy_m", "no_signal_extra_min", "outside_work_area_min", "poor_accuracy_min", "missed_visit_grace_min"]} render={(v, set) => (
         <>
@@ -211,10 +248,11 @@ export default function Settings() {
         </>
       )} />;
     if (sec === "ai")
-      return <SettingsSection key="a" title="AI features" testId="settings-ai" s={s} editable keys={["ai_features"]} render={(v, set) => (
+      return <SettingsSection key="a" title="AI features" testId="settings-ai" s={s} editable keys={["ai_features", "ask_ai_rate_per_hour"]} render={(v, set) => (
         <>
           <p className="text-sm text-muted-foreground">Turning a feature off hides it on web and mobile, and the API rejects it. The deterministic engine keeps working.</p>
           {AI.map(([k, l]) => <Toggle key={k} id={`settings-ai-${k}`} label={l} checked={v.ai_features?.[k]} onChange={(x) => set({ ai_features: { ...v.ai_features, [k]: x } })} />)}
+          {nums(["ask_ai_rate_per_hour"], v, set)}
         </>
       )} />;
     if (sec === "retention") return <Retention s={s} />;

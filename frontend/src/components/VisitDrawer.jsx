@@ -5,7 +5,8 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { useApi } from "@/lib/hooks";
 import { absUrl } from "@/lib/api";
-import { Chip, DemoBadge, ErrorBox, Kv, Loading, PriorityChip, StatusChip } from "@/components/common";
+import { Banner, Chip, DemoBadge, ErrorBox, Kv, Loading, PriorityChip, StatusChip } from "@/components/common";
+import { CustomFormAnswers } from "@/components/CustomFormAnswers";
 
 function Fix({ title, icon: Icon, fix, testId }) {
   return (
@@ -139,6 +140,7 @@ function Body({ m }) {
         <Kv label="Time on site">{m.time_on_site_label || "—"}</Kv>
       </div>
       {m.cancel ? <ErrorBox error={{ message: `Cancelled: ${m.cancel.reason}${m.cancel.by ? ` (${m.cancel.by.name})` : ""}` }} /> : null}
+      {m.leave_flag ? <Banner tone="warning" testId="visit-leave-flag">{m.leave_flag}</Banner> : null}
       <Section title="Arrival & departure GPS" testId="visit-gps">
         <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
           <Fix title="Arrival check-in" icon={LogIn} fix={m.arrival} testId="visit-arrival" />
@@ -162,6 +164,7 @@ function Body({ m }) {
           </div>
         )}
       </Section>
+      <CustomFormAnswers meetingId={m.id} custom={r?.custom} />
       <Section title="Transcript" testId="visit-transcript">
         <p className="whitespace-pre-wrap rounded-xl bg-muted/60 p-4 text-sm">{transcript || "No transcript"}</p>
       </Section>

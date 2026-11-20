@@ -78,3 +78,12 @@ Super Admin, Admin, Regional Manager, Supervisor, Field Employee (one company ea
 ### Next
 - P0: Web UI for Phase 7 (web specialist).
 - P1: GOOGLE_MAPS_API_KEY (predictive alerts, routes); Firebase google-services.json + FCM V1 key + EAS build for real push.
+
+## Phase 8 — Ask AI & Workforce Ops (Nov 2026, backend + Expo mobile)
+- Ask AI (Claude Sonnet 5.5 tool calling, 12 scoped tools, data cards, confirm-only actions audited, number guard, rate limit, toggle, Hinglish, stored conversations) — `routers/askai.py`, mobile `ask-ai.tsx` + floating button.
+- Holidays, leave types/requests/balances (computed), half days, breaks + long-break alert; integrated with alerts, carry-forward, dispatcher, working hours, attendance report — `routers/hr.py`, `services/hr.py`.
+- Expenses (TA = GPS km × per-vehicle rate snapshot, receipts in object storage, policy flags, supervisor approve/reduce, Admin Paid), expense report PDF/XLSX, Approvals inbox.
+- Task types (default Visit migration), versioned form builder, server-side required fields, signature pad (PNG to object storage), visit-forms export.
+- Workload balancing (deterministic, AI-worded, preview → confirm, fixed excluded).
+- WhatsApp Cloud API channel + Google Calendar one-way sync — built, OFF until connected (`whatsapp_setup.md`, `google_calendar_setup.md`).
+- Backlog: web UI for Phase 8 (web specialist); real WhatsApp/Calendar onboarding; offline queue for form photo/signature uploads.

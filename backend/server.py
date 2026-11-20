@@ -13,6 +13,9 @@ from fastapi.responses import JSONResponse  # noqa: E402
 from starlette.middleware.cors import CORSMiddleware  # noqa: E402
 
 from core.db import client, ensure_indexes  # noqa: E402
+from routers import hr as hr_router
+from routers import askai as askai_router
+from routers import integrations as integrations_router
 from routers import admin, assist, auth, crm, dispatch, imports, notifications, org, phase7, plans, reports, structure, tracking, users, visits, web  # noqa: E402
 from services import alerts, predict, reminders, retention, summaries  # noqa: E402
 from services.recurrence import extend_all  # noqa: E402
@@ -41,6 +44,9 @@ async def health():
     return {"ok": True}
 
 
+api.include_router(askai_router.router)
+api.include_router(integrations_router.router)
+api.include_router(hr_router.router)  # before reports: /reports/expenses must win over /reports/{kind}
 api.include_router(auth.router)
 api.include_router(users.router)
 api.include_router(org.router)
@@ -85,6 +91,8 @@ async def startup():
     await seed_tracking()
     await seed_crm()
     await seed_plans()
+    from seed_phase8 import seed_phase8
+    await seed_phase8()
     try:
         await asyncio.to_thread(init_storage)
     except Exception as exc:
@@ -103,6 +111,8 @@ async def background_jobs():
             await mark_missed_all()
             await seed_crm()
             await seed_plans()
+            from seed_phase8 import seed_phase8
+            await seed_phase8()
             await extend_all()
             await plans.end_of_day_all()
             await reminders.run_all()
@@ -110,6 +120,8 @@ async def background_jobs():
             await alerts.run_all()
             await summaries.run_all()
             await predict.run_all()
+            from services import integrations as _int
+            await _int.sync_all()
         except Exception as exc:  # keep the loop alive
             log.exception("background job failed: %s", exc)
 

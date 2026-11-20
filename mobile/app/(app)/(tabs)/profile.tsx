@@ -109,7 +109,13 @@ export default function Profile() {
 
         <Card style={{ gap: 0, paddingVertical: space.xs }}>
           <ListRow icon="bell" label="Notifications" value="Push & email by category" onPress={() => router.push("/notification-settings")} testID="profile-notification-settings" />
-          <ListRow icon="file-text" label="Summaries" value="Daily & weekly reports" onPress={() => router.push("/summaries")} testID="profile-summaries" last />
+          <ListRow icon="file-text" label="Summaries" value="Daily & weekly reports" onPress={() => router.push("/summaries")} testID="profile-summaries" />
+          <ListRow icon="message-circle" label="Ask AI" value="Questions about your team's data" onPress={() => router.push("/ask-ai")} testID="profile-ask-ai" />
+          <ListRow icon="calendar" label="Leave" value="Balances and requests" onPress={() => router.push("/leave")} testID="profile-leave" />
+          <ListRow icon="credit-card" label="Expenses" value="Travel allowance and claims" onPress={() => router.push("/expenses")} testID="profile-expenses" />
+          {user.role !== "field_employee" ? <ListRow icon="inbox" label="Approvals" value="Plans, leave and expenses" onPress={() => router.push("/approvals")} testID="profile-approvals" /> : null}
+          {user.role !== "field_employee" ? <ListRow icon="shuffle" label="Balance workload" value="Tomorrow's visits" onPress={() => router.push("/workload")} testID="profile-workload" /> : null}
+          <ListRow icon="link" label="Connections" value="WhatsApp & Google Calendar" onPress={() => router.push("/connections")} testID="profile-connections" last />
         </Card>
 
         <View>

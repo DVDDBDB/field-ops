@@ -104,7 +104,7 @@ Hierarchy: **Super Admin → Admin → Regional Manager (optional level) → Sup
 - **Phase 5: Emergencies & AI Field Assistants** (mobile). F-40…F-46. [requirement](phase5/requirement.md) · [journeys](phase5/journeys.md)
 - **Phase 6: Admin Web Dashboard** (web, mirrors backend). F-47…F-56. [requirement](phase6/requirement.md) · [journeys](phase6/journeys.md)
 - **Phase 7: Notifications, Analytics & Automation** (mobile + web). F-57…F-65. Needs Firebase project for push. [requirement](phase7/requirement.md) · [journeys](phase7/journeys.md)
-- **Phase 8: Ask AI & Workforce Ops** (mobile + web). F-66…F-73.
+- **Phase 8: Ask AI & Workforce Ops** (mobile + web). F-66…F-73. [requirement](phase8/requirement.md) · [journeys](phase8/journeys.md)
 
 ## UI/UX Rules
 - Clean, premium, modern SaaS look. Simple employee interface, minimal taps for everyday actions (one-tap check-in/out).

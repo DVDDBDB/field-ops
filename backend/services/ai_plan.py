@@ -42,8 +42,14 @@ async def ask(system: str, prompt: str) -> str:
 NUM_RE = re.compile(r"\d+(?:[.:]\d+)?")
 
 
+def _norm(n: str) -> str:
+    if "." in n:  # 2.0 == 2, 2.50 == 2.5
+        n = n.rstrip("0").rstrip(".")
+    return n.lstrip("0") or "0"
+
+
 def numbers_in(text: str) -> set[str]:
-    return {n.lstrip("0") or "0" for n in NUM_RE.findall(text)}
+    return {_norm(n) for n in NUM_RE.findall(text)}
 
 
 def allowed_numbers(payload) -> set[str]:

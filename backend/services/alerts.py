@@ -21,6 +21,7 @@ ALERT_TYPES = {
     "overdue_follow_up": ("Overdue follow-up", "medium"),
     "likely_late": ("Likely late", "medium"),
     "likely_miss": ("Likely to miss visits", "high"),
+    "long_break": ("Long break", "medium"),
 }
 
 
@@ -100,13 +101,25 @@ async def run_company(company: Company, now=None) -> dict:
     sh, eh = geo.parse_hhmm(s["start"]), geo.parse_hhmm(s["end"])
     work_start = day0 + timedelta(hours=sh.hour, minutes=sh.minute)
     work_end = day0 + timedelta(hours=eh.hour, minutes=eh.minute)
+    from services import hr
     working_day = date_cls.fromisoformat(today).weekday() in s["working_days"]
     users = {str(u["_id"]): u async for u in db.users.find({"company_id": company.id, "role": FE, "status": "active"})}
+    on_leave = await hr.leave_user_ids(company.id, today)
     raised = 0
+    # REQ-351 break longer than the max
+    async for a in db.attendance.find({"company_id": company.id, "date": today, "check_out": None, "breaks.0": {"$exists": True}}):
+        b = a["breaks"][-1]
+        if not b.get("end") and a["user_id"] in users and now - b["start"] >= timedelta(minutes=s["max_break_min"]):
+            mins = int((now - b["start"]).total_seconds() // 60)
+            if await raise_alert(company, users[a["user_id"]], "long_break", f"Long break: {b['kind']} {mins} min",
+                                 f"brk:{a['user_id']}:{today}:{len(a['breaks'])}", at=now):
+                raised += 1
     # REQ-290 missed check-in
     if working_day and now >= work_start + timedelta(minutes=s["missed_checkin_min"]):
         checked = {a["user_id"] async for a in db.attendance.find({"company_id": company.id, "date": today, "is_sample": {"$ne": True}}, {"user_id": 1})}
         for uid, u in users.items():
+            if uid in on_leave or await hr.is_holiday(company, today, u.get("branch_id")):  # REQ-343/347
+                continue
             if uid in checked:
                 await auto_resolve(f"mci:{uid}:{today}", "Checked in")
             elif await raise_alert(company, u, "missed_checkin", "Missed check-in", f"mci:{uid}:{today}", at=now):

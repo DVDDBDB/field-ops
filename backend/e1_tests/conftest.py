@@ -177,6 +177,18 @@ def notifs_for(tok, mid):
     return [n for n in notifs(tok)["items"] if (n.get("link") or {}).get("id") == mid]
 
 
+def fixture_sup(slug, like_id=SNEHA_ID):
+    """Fresh supervisor placed like a demo supervisor (same manager + regions) so parallel tests never share a demo login."""
+    t = admin_tok()
+    ref = c().get(f"/users/{like_id}", headers=h(t)).json()
+    ref = ref.get("user", ref)
+    s = create_user(t, slug, "supervisor", manager_id=ref.get("manager_id"), region_ids=ref.get("region_ids") or [])
+    _CREATED.append(s["user"]["id"])
+    st = login(s["user"]["email"], s["temporary_password"])
+    assert c().post("/auth/change-password", json={"new_password": "LongPass123"}, headers=h(st)).status_code == 200
+    return s["user"], login(s["user"]["email"], "LongPass123")
+
+
 def p5_emp(slug, at, sup_id=SNEHA_ID, age_s=0):
     """fresh employee checked in, consented, with a live point at `at`"""
     u, et = new_emp(slug, sup_id, checkin=at)

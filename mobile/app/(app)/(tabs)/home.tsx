@@ -10,6 +10,7 @@ import { useAuth, useSession } from "@/src/auth";
 import { PersonRow, SearchBox, TeamSwitcher } from "@/src/people";
 import { NotificationBell } from "@/src/notifications";
 import { NeedsAttention, PerformanceCard } from "@/src/phase7/cards";
+import { BreakCard } from "@/src/phase8/BreakCard";
 import { PushPrompt } from "@/src/push";
 import { makeStyles, useTheme } from "@/src/theme";
 import { TodayCard } from "@/src/tracking/TodayCard";
@@ -97,7 +98,7 @@ function Body({ children, onRefresh, refreshing }: { children: ReactNode; onRefr
   const { colors } = useTheme();
   return (
     <ScrollView
-      contentContainerStyle={{ padding: space.lg, gap: space.xl, paddingBottom: space.xl }}
+      contentContainerStyle={{ padding: space.lg, gap: space.xl, paddingBottom: space.xl + 72 }}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.brandPrimary} />}
     >
       {children}
@@ -151,11 +152,17 @@ function Loading() {
 // ---------------- Field employee ----------------
 function EmployeeHome({ d }: { d: Dash }) {
   const s = useStyles();
+  const router = useRouter();
   const p = d.profile!;
   return (
     <>
       <PushPrompt />
       <TodayCard />
+      <BreakCard />
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
+        <Shortcut icon="calendar" label="Leave" onPress={() => router.push("/leave")} testID="shortcut-leave" />
+        <Shortcut icon="credit-card" label="Expenses" onPress={() => router.push("/expenses")} testID="shortcut-expenses" />
+      </View>
       <PerformanceCard />
       <TodayMeetings emptyMessage={d.today?.empty_message ?? "Your visits will appear here"} />
       <Animated.View entering={FadeInDown.duration(300)}>
@@ -200,6 +207,8 @@ function SupervisorHome({ d }: { d: Dash }) {
       <NeedsAttention />
       <PerformanceCard />
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
+        <Shortcut icon="inbox" label="Approvals" onPress={() => router.push("/approvals")} testID="shortcut-approvals" />
+        <Shortcut icon="shuffle" label="Workload" onPress={() => router.push("/workload")} testID="shortcut-workload" />
         <Shortcut icon="file-text" label="Summaries" onPress={() => router.push("/summaries")} testID="shortcut-summaries" />
         <Shortcut icon="map" label="Live map" onPress={() => router.push("/live")} testID="shortcut-live-map" />
         <Shortcut icon="calendar" label="Visits" onPress={() => router.push("/visits")} testID="shortcut-visits" />

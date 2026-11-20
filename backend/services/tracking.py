@@ -37,7 +37,7 @@ SETTINGS_DEFAULTS = {
     "default_travel_mode": "car",
     "location_retention_days": 180,
     "ai_features": {"why_order": True, "plan_ai": True, "dispatch_reason": True, "fill_ai": True, "follow_up_suggestions": True,
-                    "assistant": True, "predictive": True, "customer_insights": True, "ai_summaries": True, "analytics_insights": True},
+                    "ask_ai": True, "assistant": True, "predictive": True, "customer_insights": True, "ai_summaries": True, "analytics_insights": True},
     # Phase 7 alerts, escalation, assistant and summaries (REQ-327)
     "missed_checkin_min": 30,
     "late_tolerance_min": 10,
@@ -50,6 +50,11 @@ SETTINGS_DEFAULTS = {
     "briefing_offset_min": 45,
     "weekly_summary_time": "08:00",
     "email_summaries": True,
+    # Phase 8 workforce ops
+    "max_break_min": 60,
+    "expense_rates": {"two_wheeler": 4, "car": 10},
+    "expense_limits": {"Fuel": 1500, "Food": 500, "Lodging": 3000, "Parking/Toll": 300, "Other": 1000},
+    "ask_ai_rate_per_hour": 30,
 }
 SETTINGS_LIMITS = {
     "interval_s": (5, 3600),
@@ -72,6 +77,8 @@ SETTINGS_LIMITS = {
     "unproductive_idle_min": (10, 600),
     "daily_summary_offset_min": (0, 240),
     "briefing_offset_min": (0, 240),
+    "max_break_min": (1, 480),  # 1 allowed for tests; the UI suggests 15+
+    "ask_ai_rate_per_hour": (1, 1000),
 }
 
 EXC = {
@@ -307,7 +314,8 @@ async def evaluate_user(company: Company, user: dict, s: dict, state: Optional[d
                               label=f"No signal since {geo.hhmm(company.timezone, last['recorded_at'])}",
                               lat=last["lat"], lng=last["lng"])
     anchor = state.get("anchor")
-    if anchor:
+    on_break = bool((att.get("breaks") or [{}])[-1].get("start") and not att["breaks"][-1].get("end"))
+    if anchor and not on_break:  # REQ-350: no inactivity alerts during a break
         mins = (now - anchor["since"]).total_seconds() / 60
         if mins >= s["inactivity_min"]:
             fences = await company_geofences(company.id)
@@ -399,7 +407,8 @@ async def marker_for(company: Company, user: dict, s: dict, att: Optional[dict] 
 
 def working_minutes(att: dict, now: datetime) -> int:
     end = att["check_out"]["at"] if att.get("check_out") else now
-    return max(0, int((end - att["check_in"]["at"]).total_seconds() // 60))
+    brk = sum(int(((b.get("end") or end) - b["start"]).total_seconds() // 60) for b in att.get("breaks") or [])  # REQ-352
+    return max(0, int((end - att["check_in"]["at"]).total_seconds() // 60) - brk)
 
 
 def hours_label(mins: int) -> str:

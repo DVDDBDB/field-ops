@@ -205,6 +205,7 @@ async def serialize_users(company_id: str, users: list[User]) -> list[dict]:
                 "is_demo": u.is_demo,
                 "branch_id": u.branch_id,
                 "department_id": u.department_id,
+                "travel_mode": u.travel_mode or "two_wheeler",
                 "theme": u.theme or "system",
                 "region_ids": u.region_ids,
                 "regions": [{"id": r, "name": regions[r]["name"]} for r in u.region_ids if r in regions],
@@ -238,6 +239,7 @@ def snapshot(user: User) -> dict:
         "additional_supervisor_ids": user.additional_supervisor_ids,
         "branch_id": user.branch_id,
         "department_id": user.department_id,
+        "travel_mode": user.travel_mode or "two_wheeler",
         "status": user.status,
     }
 

@@ -21,6 +21,7 @@ export type MeetingStatus = "planned" | "in_progress" | "report_pending" | "comp
 export type Priority = "urgent" | "high" | "medium" | "low";
 
 export type Report = {
+  custom?: { form_id: string; version: number; answers: Record<string, unknown>; labels: Record<string, string> } | null;
   notes: string;
   work_completed: string;
   requirements: string;

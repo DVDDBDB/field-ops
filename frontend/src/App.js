@@ -31,6 +31,9 @@ const Audit = lazy(() => import("@/pages/Audit"));
 const Settings = lazy(() => import("@/pages/Settings"));
 const Summaries = lazy(() => import("@/pages/Summaries"));
 const Analytics = lazy(() => import("@/pages/Analytics"));
+const Approvals = lazy(() => import("@/pages/Approvals"));
+const Leave = lazy(() => import("@/pages/Leave"));
+const Expenses = lazy(() => import("@/pages/Expenses"));
 
 function Gate() {
   const { status, session, retry } = useAuth();
@@ -93,6 +96,9 @@ function App() {
                   <Route path="settings" element={page(Settings)} />
                   <Route path="summaries" element={page(Summaries)} />
                   <Route path="analytics" element={page(Analytics)} />
+                  <Route path="approvals" element={page(Approvals)} />
+                  <Route path="leave" element={page(Leave)} />
+                  <Route path="expenses" element={page(Expenses)} />
                   <Route path="*" element={<Navigate to="/" replace />} />
                 </Route>
               </Routes>

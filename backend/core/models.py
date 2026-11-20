@@ -84,6 +84,7 @@ class Region(BaseDocument):
 class User(BaseDocument):
     company_id: str
     home_base: Optional[dict] = None
+    travel_mode: Optional[str] = None  # Phase 8 travel allowance: two_wheeler (default) | car
     branch_id: Optional[str] = None
     department_id: Optional[str] = None
     theme: Optional[str] = None  # system | light | dark, shared by web + mobile (REQ-240)

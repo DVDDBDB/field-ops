@@ -43,6 +43,9 @@ KIND_CATEGORY = {
 }
 # REQ-285: in-app + push everywhere; email only for Daily summaries and Escalations.
 DEFAULT_PREFS = {c: {"push": True, "email": c in ("summaries", "alerts")} for c in CATEGORIES}
+WHATSAPP_CATEGORIES = ("urgent", "follow_ups", "alerts", "summaries")  # Phase 8 REQ-380; off until the user opts in
+for _c in WHATSAPP_CATEGORIES:
+    DEFAULT_PREFS[_c]["whatsapp"] = False
 EMAIL_ONLY_KINDS = {"alerts": {"escalation"}}  # inside "alerts", only escalations are emailed
 
 
@@ -57,7 +60,8 @@ def prefs_for(user: dict) -> dict:
 
 def prefs_out(user: dict) -> dict:
     p = prefs_for(user)
-    return {"categories": [{"key": c, "label": CATEGORIES[c], "in_app": True, **p[c]} for c in CATEGORIES],
+    return {"categories": [{"key": c, "label": CATEGORIES[c], "in_app": True, "whatsapp_available": c in WHATSAPP_CATEGORIES, **p[c]}
+                           for c in CATEGORIES],
             "note": "In-app notifications are always kept so nothing is lost."}
 
 
@@ -306,6 +310,11 @@ async def deliver(n: dict) -> dict:
                 status = "failed"
         await _mark(n["_id"], "email", status)
         result["email"] = status
+    if p.get("whatsapp") and cat in WHATSAPP_CATEGORIES and await _claim(n["_id"], "whatsapp"):
+        from services import integrations
+        status = await integrations.wa_deliver(n, user, cat)
+        await _mark(n["_id"], "whatsapp", status)
+        result["whatsapp"] = status
     return result
 
 

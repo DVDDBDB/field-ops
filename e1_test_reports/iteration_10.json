@@ -1,0 +1,216 @@
+{
+ "passed": 26,
+ "failed": 0,
+ "bugs": [],
+ "action_items": [
+  {
+   "type": "rerun_after_rate_limit",
+   "severity": "low",
+   "detail": "Rerun test_tscheck_p8_askai_answers.py and browser check p8-web-askai-answer-cards after Sneha's Ask AI hourly limit resets (I exhausted it with direct probes)."
+  },
+  {
+   "type": "note",
+   "severity": "low",
+   "detail": "Nearest-to-Andheri gave an empty ranked table because no West employee is checked in right now; ranking with rows is covered in test_tscheck_p8_askai_answers (pending rerun)."
+  }
+ ],
+ "retest_needed": true,
+ "checks": [
+  {
+   "criterion": "Expense submit with receipt & policy limit",
+   "name": "test_tscheck_p8_expense_categories.py",
+   "lane": "backend",
+   "status": "passed",
+   "evidence": "POST /expenses Food/Fuel/Lodging/Parking-Toll/Other with receipt_file_id -> 201 each; Food 900 over_limit flagged; GET /approvals as supervisor lists the new Fuel expense"
+  },
+  {
+   "criterion": "Expense submit with receipt & policy limit",
+   "name": "test_tscheck_p8_expenses.py",
+   "lane": "backend",
+   "status": "passed",
+   "evidence": "2 passed: TA preview, receipt required 400, over-limit, decide approve reduced 400"
+  },
+  {
+   "criterion": "Expense submit with receipt & policy limit",
+   "name": "test_tscheck_p8_approvals.py",
+   "lane": "backend",
+   "status": "passed",
+   "evidence": "1 passed: leave+expense decide approve 200"
+  },
+  {
+   "criterion": "Expense submit with receipt & policy limit",
+   "name": "p8-mobile-expense-travel-allowance",
+   "lane": "browser",
+   "status": "passed",
+   "evidence": "mobile TA preview + receipt-required error shown"
+  },
+  {
+   "criterion": "Expense submit with receipt & policy limit",
+   "name": "p8-web-approvals-leave-expense-paid",
+   "lane": "browser",
+   "status": "passed",
+   "evidence": "supervisor expense tab approve flow"
+  },
+  {
+   "criterion": "Expense submit with receipt & policy limit",
+   "name": "p8-web-expense-admin-paid-report",
+   "lane": "browser",
+   "status": "passed",
+   "evidence": "admin mark paid + report"
+  },
+  {
+   "criterion": "Ask AI nearest to a place",
+   "name": "curl ask-ai nearest/unknown/person (Sneha)",
+   "lane": "backend",
+   "status": "passed",
+   "evidence": "'Who is nearest to Andheri Station?' -> table card 'Nearest to Andheri area' cols [Employee, km (straight line), Position age], text 'No checked-in employees with a position' (none of West team checked in now); 'Zzyxqville Plaza' -> \"I couldn't locate Zzyxqville Plaza — try a customer name or full address\"; 'Where is Bob Unknownperson?' -> \"I couldn't find Bob Unknownperson in your team\""
+  },
+  {
+   "criterion": "Ask AI weekly follow-up summary",
+   "name": "curl ask-ai follow-up summary x3 (Sneha)",
+   "lane": "backend",
+   "status": "passed",
+   "evidence": "2 tries identical: 'This week you have 1 pending follow-up, and it is overdue...' + list card 'Follow-ups this week · 1 (1 overdue)'; matches GET /follow-ups?scope=team open_count=1 overdue_count=1. 3rd try hit Sneha's hourly rate limit (caused by my probes) - not a bug"
+  },
+  {
+   "criterion": "Ask AI weekly follow-up summary",
+   "name": "test_tscheck_p8_askai_answers.py",
+   "lane": "backend",
+   "status": "test_error",
+   "evidence": "1 passed, 1 failed with KeyError 'answer' because Sneha's Ask AI rate limit was exhausted by my own probes (response {rate_limited:true}); not an app bug"
+  },
+  {
+   "criterion": "Ask AI weekly follow-up summary",
+   "name": "p8-web-askai-answer-cards",
+   "lane": "browser",
+   "status": "blocked",
+   "evidence": "not run: uses Sneha, who is rate-limited for ~45 min after my probes"
+  },
+  {
+   "criterion": "Bad date validation",
+   "name": "curl bad-date",
+   "lane": "backend",
+   "status": "passed",
+   "evidence": "GET /api/expenses/travel-allowance?date=today -> 400 {'detail':'Use YYYY-MM-DD for the date'}; GET /api/workload?date=bogus -> 400 same"
+  },
+  {
+   "criterion": "Bad date validation",
+   "name": "test_tscheck_p8_workload_integrations.py",
+   "lane": "backend",
+   "status": "passed",
+   "evidence": "3 passed"
+  },
+  {
+   "criterion": "Phase 8 full suite + Phase 1-7 smoke",
+   "name": "test_tscheck_p8_askai_actions.py",
+   "lane": "backend",
+   "status": "passed",
+   "evidence": "2 passed"
+  },
+  {
+   "criterion": "Phase 8 full suite + Phase 1-7 smoke",
+   "name": "test_tscheck_p8_askai_scope.py",
+   "lane": "backend",
+   "status": "passed",
+   "evidence": "2 passed"
+  },
+  {
+   "criterion": "Phase 8 full suite + Phase 1-7 smoke",
+   "name": "test_tscheck_p8_forms.py",
+   "lane": "backend",
+   "status": "passed",
+   "evidence": "2 passed"
+  },
+  {
+   "criterion": "Phase 8 full suite + Phase 1-7 smoke",
+   "name": "test_tscheck_p8_leave_breaks.py",
+   "lane": "backend",
+   "status": "passed",
+   "evidence": "3 passed (long-break test sleeps 305s by design, run separately)"
+  },
+  {
+   "criterion": "Phase 8 full suite + Phase 1-7 smoke",
+   "name": "p3-employee-arrive-depart-report",
+   "lane": "browser",
+   "status": "passed",
+   "evidence": "updated to date-picker testIDs (date-picker-day-*, time-picker-slot-1000); past-date step removed since picker disables past days; meeting Completed with follow-up"
+  },
+  {
+   "criterion": "Phase 8 full suite + Phase 1-7 smoke",
+   "name": "p8-mobile-custom-form-signature",
+   "lane": "browser",
+   "status": "passed",
+   "evidence": "passed"
+  },
+  {
+   "criterion": "Phase 8 full suite + Phase 1-7 smoke",
+   "name": "p8-web-form-builder-visit-answers",
+   "lane": "browser",
+   "status": "passed",
+   "evidence": "passed"
+  },
+  {
+   "criterion": "Phase 8 full suite + Phase 1-7 smoke",
+   "name": "p8-web-workload-integrations",
+   "lane": "browser",
+   "status": "passed",
+   "evidence": "passed"
+  },
+  {
+   "criterion": "Phase 8 full suite + Phase 1-7 smoke",
+   "name": "p8-web-askai-scope",
+   "lane": "browser",
+   "status": "passed",
+   "evidence": "passed (Arjun)"
+  },
+  {
+   "criterion": "Phase 8 full suite + Phase 1-7 smoke",
+   "name": "p8-mobile-askai-fab-answer",
+   "lane": "browser",
+   "status": "passed",
+   "evidence": "passed"
+  },
+  {
+   "criterion": "Phase 8 full suite + Phase 1-7 smoke",
+   "name": "p8-web-askai-action-toggle",
+   "lane": "browser",
+   "status": "passed",
+   "evidence": "passed"
+  },
+  {
+   "criterion": "Phase 8 full suite + Phase 1-7 smoke",
+   "name": "p8-mobile-break-leave-askai",
+   "lane": "browser",
+   "status": "passed",
+   "evidence": "passed"
+  },
+  {
+   "criterion": "Phase 8 full suite + Phase 1-7 smoke",
+   "name": "login-demo-roles-session",
+   "lane": "browser",
+   "status": "passed",
+   "evidence": "all 4 roles"
+  },
+  {
+   "criterion": "Phase 8 full suite + Phase 1-7 smoke",
+   "name": "p6-access-scope-shell",
+   "lane": "browser",
+   "status": "passed",
+   "evidence": "scope 403 handled"
+  },
+  {
+   "criterion": "Phase 8 full suite + Phase 1-7 smoke",
+   "name": "p5-urgent-bell-realtime-open",
+   "lane": "browser",
+   "status": "passed",
+   "evidence": "bell updated after 2ms"
+  },
+  {
+   "criterion": "Phase 8 full suite + Phase 1-7 smoke",
+   "name": "p7-mobile-manager-home-attention-performance",
+   "lane": "browser",
+   "status": "passed",
+   "evidence": "passed"
+  }
+ ]
+}

@@ -17,6 +17,7 @@ import { addFile, Attachments, PhotoPickerSheet, pickDocument, VoiceRecorder } f
 import { SyncBanner } from "@/src/visits/components";
 import { QueuedFile, runVisitAction } from "@/src/visits/queue";
 import { MeetingDetail, OUTCOMES } from "@/src/visits/types";
+import { Answers, CustomFormFields, missingRequired, useMeetingForm } from "@/src/phase8/CustomForm";
 
 export const REPORT_REQUIRED = "Add notes and an outcome to complete this visit";
 
@@ -46,6 +47,9 @@ export default function ReportScreen() {
     setAi([...keys, ...(r.outcome ? ["outcome"] : [])]);
   };
   const m = q.data;
+  const formQ = useMeetingForm(meeting);
+  const [answers, setAnswers] = useState<Answers>({});
+  const form = formQ.data && !formQ.data.submitted ? formQ.data.form : null;
 
   const draftKey = `report_draft_${meeting}`;
   useEffect(() => {
@@ -93,6 +97,8 @@ export default function ReportScreen() {
   const submit = async () => {
     setError(null);
     if (!f.notes.trim() || !f.outcome) return setError(REPORT_REQUIRED);
+    const miss = !editing ? missingRequired(form, answers) : null;
+    if (miss) return setError(miss);
     setBusy(true);
     try {
       if (editing) {
@@ -100,7 +106,7 @@ export default function ReportScreen() {
         qc.setQueryData(["meeting", meeting], res);
         toast("Report updated");
       } else {
-        const body: Record<string, unknown> = { ...f };
+        const body: Record<string, unknown> = { ...f, ...(form ? { custom_answers: answers } : {}) };
         if (f.outcome === "follow_up_needed") {
           if (!/^\d{4}-\d{2}-\d{2}$/.test(fu.date) || !/^\d{2}:\d{2}$/.test(fu.time)) throw new Error("Add a follow-up date and time");
           body.follow_up = { ...fu, responsible_id: user.id };
@@ -157,6 +163,7 @@ export default function ReportScreen() {
         <Input label="Work completed" value={f.work_completed} onChangeText={set("work_completed")} multiline testID="report-work-input" />
         <AiDraftBadge visible={ai.includes("requirements")} onConfirm={() => unflag("requirements")} testID="report-ai-badge-requirements" />
         <Input label="Customer requirements" value={f.requirements} onChangeText={set("requirements")} multiline testID="report-requirements-input" />
+        {!editing && form ? <CustomFormFields form={form} meetingId={meeting} answers={answers} onChange={setAnswers} /> : null}
         {!editing ? (
           <View style={{ gap: space.md }}>
             <SectionTitle>Attachments</SectionTitle>

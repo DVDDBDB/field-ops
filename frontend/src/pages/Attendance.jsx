@@ -4,7 +4,7 @@ import { ATT_TONE } from "@/lib/fmt";
 import { Chip, DemoBadge, Empty, ErrorBox, Loading, PageHeader, Select } from "@/components/common";
 import { FilterBar, FocusNotice, RangeControl, ScopeFilters } from "@/components/filters";
 
-const STATUS = [["checked_in", "Checked in"], ["checked_out", "Checked out"], ["not_checked_in", "Not checked in"], ["day_off", "Day off"]];
+const STATUS = [["checked_in", "Checked in"], ["checked_out", "Checked out"], ["not_checked_in", "Not checked in"], ["day_off", "Day off"], ["on_leave", "On leave"], ["holiday", "Holiday"]];
 
 export default function Attendance() {
   const f = useFilters({ range: "today" });
@@ -34,7 +34,7 @@ export default function Attendance() {
         {q.isLoading ? <Loading rows={8} /> : !rows.length ? <Empty title="No attendance rows" hint="Change the date range or filters." /> : (
           <table className="w-full" data-testid="attendance-table">
             <thead>
-              <tr>{["Date", "Employee", "Status", "Check-in", "Check-in place", "Check-out", "Check-out place", "Hours", "Flags"].map((h) => <th key={h} className="fp-th">{h}</th>)}</tr>
+              <tr>{["Date", "Employee", "Status", "Check-in", "Check-in place", "Check-out", "Check-out place", "Hours", "Break min", "Flags"].map((h) => <th key={h} className="fp-th">{h}</th>)}</tr>
             </thead>
             <tbody className="divide-y divide-border">
               {rows.map((r) => (
@@ -47,6 +47,7 @@ export default function Attendance() {
                   <td className="fp-td tabular-nums">{r.check_out || "—"}</td>
                   <td className="fp-td max-w-[220px] text-muted-foreground">{r.check_out_place || "—"}</td>
                   <td className="fp-td tabular-nums font-semibold">{r.working_hours || "—"}</td>
+                  <td className="fp-td tabular-nums" data-testid={`attendance-break-${r.employee_id}-${r.date}`}>{r.break_minutes ? `${r.break_minutes} min` : "—"}</td>
                   <td className="fp-td">{r.low_accuracy ? <Chip tone="warning" plain data-testid={`attendance-low-accuracy-${r.employee_id}-${r.date}`}>Low accuracy</Chip> : null}</td>
                 </tr>
               ))}

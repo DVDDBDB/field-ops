@@ -371,6 +371,12 @@ async def ensure_file_owner(ctx: Ctx, owner_type: str, owner_id: str, writing: b
             if ctx.role == FE and m.get("report"):
                 raise HTTPException(status_code=409, detail="This report has been submitted and is read-only")
         return m
+    if owner_type == "receipt":  # Phase 8 expense receipts + signatures: owned by the uploading employee
+        if writing and owner_id != ctx.user_id:
+            raise HTTPException(status_code=403, detail="Upload receipts for your own expenses")
+        from services.visibility import ensure_visible
+        await ensure_visible(ctx, owner_id)
+        return {}
     raise bad("Unknown file owner")
 
 

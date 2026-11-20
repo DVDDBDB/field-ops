@@ -10,7 +10,7 @@ import { MultiSelect } from "@/components/MultiSelect";
 import { Button } from "@/components/ui/button";
 
 const ROLE_LABELS = { super_admin: "Super Admin", admin: "Admin", regional_manager: "Regional Manager", supervisor: "Supervisor", field_employee: "Field Employee" };
-const EMPTY = { name: "", email: "", phone: "", employee_code: "", role: "", region_ids: [], manager_id: "", additional_supervisor_ids: [], branch_id: "", department_id: "" };
+const EMPTY = { name: "", email: "", phone: "", employee_code: "", role: "", region_ids: [], manager_id: "", additional_supervisor_ids: [], branch_id: "", department_id: "", travel_mode: "two_wheeler" };
 const SUPERVISOR_ERR = "Choose a supervisor for this field employee";
 
 export function TempPassword({ name, password, testId = "temp-password" }) {
@@ -53,6 +53,9 @@ export function PersonDialog({ open, onOpenChange, person }) {
     setError(null);
     try {
       const body = { ...form, phone: form.phone || null, employee_code: form.employee_code || null, manager_id: form.manager_id || null, branch_id: form.branch_id || null, department_id: form.department_id || null, additional_supervisor_ids: role === "field_employee" ? form.additional_supervisor_ids : [] };
+      if (!person) delete body.travel_mode; // set after creation (edit) — same as mobile
+      if (person && role !== "field_employee") delete body.travel_mode;
+      if (person && body.travel_mode === (person.travel_mode || "two_wheeler")) delete body.travel_mode;
       if (person) {
         const patch = {};
         Object.keys(body).forEach((k) => JSON.stringify(body[k]) !== JSON.stringify(person[k] ?? (Array.isArray(body[k]) ? [] : null)) && (patch[k] = body[k]));
@@ -113,6 +116,11 @@ export function PersonDialog({ open, onOpenChange, person }) {
             <Field label="Department" htmlFor="person-department">
               <Select id="person-department" data-testid="person-department-select" value={form.department_id || ""} onChange={(v) => set({ department_id: v })} placeholder="No department" options={(deps.data?.items || []).map((b) => [b.id, b.name])} />
             </Field>
+            {person && role === "field_employee" ? (
+              <Field label="Vehicle (travel allowance rate)" htmlFor="person-travel-mode">
+                <Select id="person-travel-mode" data-testid="person-travel-mode-select" value={form.travel_mode || "two_wheeler"} onChange={(v) => set({ travel_mode: v })} options={[["two_wheeler", "Two-wheeler"], ["car", "Car"]]} />
+              </Field>
+            ) : null}
           </div>
           {error && !supErr ? <ErrorBox error={error} testId="person-form-error-message" /> : null}
           <div className="flex justify-end gap-2">

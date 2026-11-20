@@ -89,3 +89,14 @@ export function qs(obj) {
   });
   return p.toString();
 }
+
+/** Authenticated object URL for a stored file id (receipts, form photos/signatures). */
+const blobCache = new Map();
+export async function fileObjectUrl(fileId) {
+  if (blobCache.has(fileId)) return blobCache.get(fileId);
+  const res = await raw(`/files/${fileId}/content`);
+  if (!res.ok) await fail(res, "/files");
+  const url = URL.createObjectURL(await res.blob());
+  blobCache.set(fileId, url);
+  return url;
+}

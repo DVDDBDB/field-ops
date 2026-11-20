@@ -1,0 +1,41 @@
+{
+  "summary": "Retested the iteration_14 fixes. Regression suite (phase8, phase7, phase8_t1): 29/29 passed. New retest file test_fieldpilot_iter15_retest.py: 11/12 passed. The travel allowance rate is now per employee: 4 for two_wheeler by default, 10 after PATCH to car, and an invalid value returns 400 'Vehicle must be two_wheeler or car'. BUT GET /api/users/{id} does not return travel_mode, and the mobile app has no control to set the vehicle. The number guard now treats 2.0 as 2: Arjun's 'Who has pending leave requests?' gets a real answer naming Pooja, both in the API and in the UI. An English question after a Hinglish one gets an English reply. Saving WhatsApp settings gives connected=false, and a failed test keeps it false. PUT /me/whatsapp checks the phone even when opt_in is false. PATCH on an unknown task type returns 404. A signature answer that is not a file on the meeting returns 400 'Attach Customer signature again'. The expense report by_status uses approved amounts. The workload area label is 'Defence Colony'. Mobile smoke at 375x667: the Ask AI FAB leaves room at the bottom of home (Arjun and Amit) and of notification-settings (the Daily summaries WhatsApp switch sits at y=448, the FAB at y=603). Expense dates show as '19 Nov'. The leave form placeholders are Pick/Same. Approvals tabs show the counts Leave 1, Expenses 2, Plans 0. The demo company is still pristine.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "GET /api/users/{id} and GET /api/users", "issue": "travel_mode is not returned. services/people.py serialize_users does not include u.travel_mode, so after PATCH {travel_mode:'car'} the GET shows nothing. The review asked for 'GET user shows travel_mode'. The stored value does work, because the TA rate changes to 10."},
+      {"endpoint": "POST /api/ask-ai/messages", "issue": "Some answers contain raw ISO dates, for example 'Rahul has 0 visits today (2026-11-20).' and 'Aaj (2026-11-20) Pooja ke total 0 visits hain.' Dates should be formatted like '20 Nov' in the tool output or the prompt."},
+      {"endpoint": "GET /api/workload", "issue": "The line shows '22.0 km closer'. It should use :g formatting ('22 km')."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "approvals.tsx expense card", "issue": "Expense dates are still raw ISO ('Parking/Toll · 2026-11-18', 'Food · 2026-11-19'). The '19 Nov' formatting was only applied in expenses.tsx.", "testID": "approval-expenses-<id>", "priority": "LOW"}
+    ],
+    "integration_issues": [
+      {"flow": "Per-employee vehicle (HIGH 1 follow-up)", "issue": "There is no mobile UI to set an employee's travel_mode (two-wheeler or car). Iteration 14 asked for it in the users API and the profile UI. Only the API PATCH exists, and GET does not return the value.", "affected_testIDs": []}
+    ],
+    "design_issues": [],
+    "react_native_issues": []
+  },
+  "test_report_links": ["/app/backend/tests/test_fieldpilot_iter15_retest.py", "/app/test_reports/pytest/iter15_regression.xml", "/app/test_reports/pytest/iter15_retest.xml"],
+  "action_items": [
+    "Add travel_mode to services/people.py serialize_users, defaulting to 'two_wheeler' for field employees.",
+    "Add a vehicle selector (Two-wheeler / Car) to the user profile edit screen for Admins, wired to PATCH /api/users/{id} {travel_mode}.",
+    "Format the expense dates on the Approvals expense cards the same way as expenses.tsx ('19 Nov').",
+    "Minor: avoid ISO dates in Ask AI answers, and use '22 km' instead of '22.0 km' in the workload line.",
+    "Test hygiene: test_fieldpilot_phase8.py does not delete its Ask AI conversations or ai_actions ('Remind Amit...', 'Where is Siddharth?'). ai_actions are stored with conversation_id=None, so they cannot be cleaned up by conversation. test_fieldpilot_phase8_t1.py test_integrations sets the demo user Amit's whatsapp field to {phone:'+919876543210', opt_in:false} and never restores it. That field is present now, and earlier runs had already left it. Older leftover conversations and leave/expense notifications from earlier runs (03:32-03:54 UTC, not mine) are still in the DB."
+  ],
+  "critical_code_review_comments": [
+    "routers/integrations.py save_whatsapp sets enabled=False on every save. Re-saving templates on a working config turns WhatsApp delivery off until the next test. This is acceptable, but the UI should say so.",
+    "services/ai_plan._norm: '0.5' becomes '.5' because of lstrip('0'). This is harmless because both sides are normalised the same way.",
+    "ai_actions are inserted without conversation_id or message_id, so they cannot be traced back to their conversation."
+  ],
+  "updated_files": ["/app/backend/tests/test_fieldpilot_iter15_retest.py (new)"],
+  "success_rate": {"backend": "97% (40/41: regression 29/29, retest 11/12)", "frontend": "100% of smoked flows (one LOW date-format bug on Approvals)"},
+  "seed_data_creation": "None. Created TEST_ I15 Emp users, TEST_ i15 meetings, a WhatsApp config, Ask AI conversations and their audit rows. All were deleted by id. Settings were not changed. The demo user travel_mode was never changed (no users have travel_mode set).",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run from /app/backend with PYTHONPATH=/app/backend and -n 1 (use -n 0 -s to see prints). Tracking points posted right after check-in with recorded_at in the past are rejected as not_checked_in, so a TEST employee's TA km is 0. The rate check still works. Amit yesterday: 18.01 km x 4 = 72.04. The Pooja leave answer works.",
+  "rca_of_issue": "travel_mode missing from GET: User model and PATCH were updated, but the people.serialize_users output dict was not."
+}

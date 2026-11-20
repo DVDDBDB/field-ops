@@ -162,10 +162,12 @@ async def eligible(ctx: Ctx) -> list[tuple[User, dict]]:
     uids = [str(u["_id"]) for u in users]
     checked = {a["user_id"] async for a in db.attendance.find({"company_id": ctx.company_id, "date": today, "user_id": {"$in": uids},
                                                                  "status": "checked_in", "is_sample": {"$ne": True}})}
+    from services import hr
+    on_leave = await hr.leave_user_ids(ctx.company_id, today)
     out = []
     for u in users:
         uid = str(u["_id"])
-        if uid not in checked or not await tr.active_consent(uid):
+        if uid not in checked or uid in on_leave or not await tr.active_consent(uid):  # REQ-347 leave excluded
             continue
         lp = await position(uid)
         if lp:

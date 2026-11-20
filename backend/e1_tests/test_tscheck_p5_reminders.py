@@ -9,9 +9,9 @@ def _fu(et, cu, date, time, **kw):
 
 
 def test_reminders_once_each():
-    st = login(SNEHA_EMAIL)
-    u, et = p5_emp("p5rem", SITE)
-    cu = p3_customer(admin_tok(), "p5rem", u["id"], SNEHA_ID)
+    sup, st = fixture_sup("p5remsup")  # own supervisor: no shared demo session
+    u, et = p5_emp("p5rem", SITE, sup_id=sup["id"])
+    cu = p3_customer(admin_tok(), "p5rem", u["id"], sup["id"])
     put_settings({"follow_up_reminder_min": 5})
     try:
         over = _fu(et, cu, today_ist(), hm(2))
@@ -35,8 +35,9 @@ def test_reminders_once_each():
 
 
 def test_weekly_followup_next_occurrence():
-    u, et = p5_emp("p5weekly", SITE)
-    cu = p3_customer(admin_tok(), "p5weekly", u["id"], SNEHA_ID)
+    sup, _st = fixture_sup("p5weeklysup")
+    u, et = p5_emp("p5weekly", SITE, sup_id=sup["id"])
+    cu = p3_customer(admin_tok(), "p5weekly", u["id"], sup["id"])
     d = future_date(2)
     f = _fu(et, cu, d, "11:00", repeat={"freq": "weekly"})
     assert c().patch(f"/follow-ups/{f['id']}", json={"status": "done"}, headers=h(et)).status_code == 200

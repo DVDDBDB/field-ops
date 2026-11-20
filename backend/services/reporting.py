@@ -25,8 +25,12 @@ async def attendance(ctx: Ctx, d0: str, d1: str, f: dict) -> dict:
     s = tr.settings_for(ctx.company)
     now = utcnow()
     rows = []
+    leaves = {(r["user_id"], d) async for r in db.leave_requests.find({"company_id": ctx.company_id, "user_id": {"$in": ids}, "status": "approved",
+                                                                   "from": {"$lte": d1}, "to": {"$gte": d0}})
+              for d in webscope.days_between(max(r["from"], d0), min(r["to"], d1))}
+    hols = {h["date"]: h["name"] async for h in db.holidays.find({"company_id": ctx.company_id, "date": {"$gte": d0, "$lte": d1}})}
     for d in webscope.days_between(d0, d1):
-        working = datetime.fromisoformat(d).weekday() in s["working_days"]
+        working = datetime.fromisoformat(d).weekday() in s["working_days"] and d not in hols
         for u in users:
             uid = str(u["_id"])
             a = atts.get((uid, d))
@@ -34,18 +38,20 @@ async def attendance(ctx: Ctx, d0: str, d1: str, f: dict) -> dict:
             mins = tr.working_minutes(a, now) if a else 0
             ci, co = (a or {}).get("check_in") or {}, (a or {}).get("check_out") or {}
             rows.append({"date": d, "employee": u["name"], "employee_id": uid, "employee_code": u.get("employee_code"),
-                         "status": st, "status_label": ATT_LABEL[st] if (a or working) else "Day off",
+                         "status": st, "status_label": ATT_LABEL[st] if a else ("On leave" if (uid, d) in leaves else
+                                                         (f"Holiday: {hols[d]}" if d in hols else (ATT_LABEL[st] if working else "Day off"))),
+                         "break_minutes": sum(int(((b.get("end") or now) - b["start"]).total_seconds() // 60) for b in (a or {}).get("breaks") or []),
                          "check_in": geo.hhmm(tz, ci["at"]) if ci else None, "check_in_place": ci.get("place"),
                          "check_out": geo.hhmm(tz, co["at"]) if co else None, "check_out_place": co.get("place"),
                          "working_minutes": mins, "working_hours": tr.hours_label(mins) if a else None,
                          "low_accuracy": bool(ci.get("low_accuracy_label") or co.get("low_accuracy_label")),
                          "demo": bool(u.get("is_demo"))})
     totals = {"rows": len(rows), "checked_in_days": sum(1 for r in rows if r["status"] != "not_checked_in"),
-              "not_checked_in_days": sum(1 for r in rows if r["status"] == "not_checked_in" and r["status_label"] != "Day off"),
+              "not_checked_in_days": sum(1 for r in rows if r["status_label"] == "Not checked in"),
               "working_minutes": sum(r["working_minutes"] for r in rows)}
     totals["working_hours"] = tr.hours_label(totals["working_minutes"])
     return {"columns": [["date", "Date"], ["employee", "Employee"], ["status_label", "Status"], ["check_in", "Check-in"], ["check_in_place", "Check-in place"],
-                        ["check_out", "Check-out"], ["check_out_place", "Check-out place"], ["working_hours", "Hours"], ["low_accuracy", "Low accuracy"]],
+                        ["check_out", "Check-out"], ["check_out_place", "Check-out place"], ["working_hours", "Hours"], ["break_minutes", "Break min"], ["low_accuracy", "Low accuracy"]],
             "rows": rows, "totals": totals}
 
 

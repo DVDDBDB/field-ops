@@ -569,6 +569,9 @@ async def carry_forward(company: Company, d: str, employee_id: Optional[str] = N
     s = tr.settings_for(company)
     tz = company.timezone
     nxt = next_working_day(s, d)
+    from services import hr
+    while await hr.is_holiday(company, nxt):  # REQ-343: carry-forward skips holidays
+        nxt = next_working_day(s, nxt)
     moved = flagged = 0
     flt = {"company_id": company.id, "date": d, "status": {"$in": ["planned", "missed"]}, "carried_to": None}
     if employee_id:  # test trigger scoped to one employee, so demo data stays untouched

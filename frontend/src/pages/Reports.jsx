@@ -15,6 +15,7 @@ const KINDS = [
   ["visits-supervisor", "Visits by supervisor", "visits", "supervisor"],
   ["follow-ups", "Follow-ups", "follow-ups"],
   ["travel", "Travel", "travel"],
+  ["visit-forms", "Visit custom forms", "visit-forms"],
 ];
 const LABELS = { today: "Daily", week: "Weekly", month: "Monthly", custom: "Custom" };
 

@@ -82,6 +82,7 @@ class MeetingIn(BaseModel):
     employee_id: Optional[str] = None
     confirm_overlap: bool = False
     repeat: Optional["RepeatIn"] = None
+    task_type_id: Optional[str] = None  # Phase 8; default "Visit"
 
 
 class RepeatIn(BaseModel):
@@ -159,6 +160,8 @@ async def create_meeting(body: MeetingIn, ctx: Ctx = Depends(get_ctx)):
         "history": [crm.hist("created", f"Scheduled by {ctx.user.name}", ctx.actor(), now)],
         "is_demo": False, "created_by": ctx.user_id, "created_at": now, "updated_at": now,
     }
+    from routers.hr import ensure_task_types
+    doc["task_type_id"] = body.task_type_id or await ensure_task_types(ctx.company_id)
     if body.repeat:
         r = body.repeat
         if r.freq not in recurrence.FREQ_LABEL:
@@ -393,6 +396,7 @@ class ReportIn(BaseModel):
     at: Optional[datetime] = None
     client_id: Optional[str] = None
     queued: bool = False
+    custom_answers: Optional[dict] = None  # Phase 8 custom form answers {field_id: value}
 
 
 async def validate_follow_up(ctx: Ctx, fu: FollowUpBody) -> tuple[datetime, str, str]:
@@ -440,8 +444,12 @@ async def submit_report(mid: str, body: ReportIn, ctx: Ctx = Depends(get_ctx)):
         raise bad("Add a follow-up date and time")
     if body.follow_up:
         fu = await validate_follow_up(ctx, body.follow_up)
+    from routers.hr import form_for_meeting, validate_answers
+    form = await form_for_meeting(m)
+    fids = {str(x["_id"]) async for x in db.files.find({"owner_type": "meeting", "owner_id": str(m["_id"]), "is_deleted": False}, {"_id": 1})} if form else set()
+    custom = validate_answers(form, body.custom_answers or {}, fids) if form else None  # REQ-369 required fields server-side
     at = max(action_time(body.at), m["arrival"]["at"])
-    report = {"notes": body.notes.strip(), "work_completed": body.work_completed.strip(),
+    report = {"custom": custom, "notes": body.notes.strip(), "work_completed": body.work_completed.strip(),
               "requirements": body.requirements.strip(), "outcome": body.outcome, "submitted_at": at,
               "submitted_by": ctx.actor(), "synced_later": body.queued, "client_id": body.client_id,
               "transcript": (m.get("ai_fill") or {}).get("transcript") or None}

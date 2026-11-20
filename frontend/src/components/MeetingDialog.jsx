@@ -8,7 +8,7 @@ import { Banner, ErrorBox, Field, Modal, Select, Spinner } from "@/components/co
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 
-const EMPTY = { customer_id: "", site_id: "", purpose: "", priority: "medium", date: "", start_time: "10:00", duration_min: 30, timing: "flexible", employee_id: "", unassigned: false };
+const EMPTY = { customer_id: "", site_id: "", purpose: "", priority: "medium", date: "", start_time: "10:00", duration_min: 30, timing: "flexible", employee_id: "", unassigned: false, task_type_id: "" };
 
 /** New meeting (Phase 3 rules; can be left unassigned for bulk assignment). */
 export function MeetingDialog({ open, onOpenChange, initial }) {
@@ -20,7 +20,14 @@ export function MeetingDialog({ open, onOpenChange, initial }) {
   const customers = useApi(open ? "/customers?limit=1000" : null);
   const detail = useApi(form.customer_id ? `/customers/${form.customer_id}` : null);
   const emps = useEmployees();
+  const types = useApi(open ? "/task-types" : null);
+  const typeOpts = (types.data?.items || []).filter((t) => t.active);
+  const defaultType = typeOpts.find((t) => t.is_default) || typeOpts[0];
   const set = (patch) => setForm((f) => ({ ...f, ...patch }));
+  const pickType = (id) => {
+    const t = typeOpts.find((x) => x.id === id);
+    set({ task_type_id: id, ...(t?.default_duration ? { duration_min: t.default_duration } : {}) });
+  };
 
   useEffect(() => {
     if (open) {
@@ -34,7 +41,7 @@ export function MeetingDialog({ open, onOpenChange, initial }) {
     setBusy(true);
     setError(null);
     try {
-      const body = { ...form, duration_min: Number(form.duration_min), employee_id: form.unassigned ? null : form.employee_id || null, confirm_overlap };
+      const body = { ...form, duration_min: Number(form.duration_min), employee_id: form.unassigned ? null : form.employee_id || null, task_type_id: form.task_type_id || defaultType?.id || null, confirm_overlap };
       await api("/meetings", { method: "POST", body });
       toast.success(form.unassigned ? "Unassigned meeting created" : "Meeting scheduled");
       queryClient.invalidateQueries();
@@ -55,6 +62,10 @@ export function MeetingDialog({ open, onOpenChange, initial }) {
         </Field>
         <Field label="Site" htmlFor="mtg-site" className="col-span-2">
           <Select id="mtg-site" data-testid="meeting-site-select" value={form.site_id} onChange={(v) => set({ site_id: v })} placeholder={form.customer_id ? "Choose a site" : "Choose a customer first"} options={(detail.data?.sites || []).map((s) => [s.id, `${s.name} — ${s.address}`])} />
+        </Field>
+        <Field label="Task type" htmlFor="mtg-task-type" className="col-span-2">
+          <Select id="mtg-task-type" data-testid="meeting-task-type-select" value={form.task_type_id || defaultType?.id || ""} onChange={pickType}
+            options={typeOpts.map((t) => [t.id, `${t.name}${t.form_id ? " · custom form" : ""}`])} />
         </Field>
         <Field label="Date" htmlFor="mtg-date">
           <input id="mtg-date" type="date" className="fp-input" value={form.date} onChange={(e) => set({ date: e.target.value })} data-testid="meeting-date-input" />

@@ -15,5 +15,8 @@
 - Decisions: Google Maps key later (before map testing), mobile app first then web, Claude Sonnet 5.5, both login methods (email + Google), India.
 - Wants speed: asked to "start all phases simultaneously". Explained the phases depend on each other. Agreed default: phases run back-to-back with no approval stops, the builder designs the data model for all 8 phases up front, and we pause only for keys/credentials.
 
+- Phase 8 choices: build WhatsApp + Google Calendar now (connect own accounts later); expenses = supervisor approves → admin marks paid; travel allowance by GPS km × rate (₹4 two-wheeler / ₹10 car); leave types Casual/Sick/Earned/Unpaid, may list more.
+- Hasn't answered: field work type/team size, bike vs car, who plans the day, pricing model (per-seat vs flat). Hasn't added Google Maps key despite 2 requests.
+
 ## Suggestions made
 - Company branding (logo + accent colour per company on app, reports, emails): pitched once Phase 1 started.

@@ -64,6 +64,7 @@ class UpdateUserIn(BaseModel):
     additional_supervisor_ids: Optional[list[str]] = None
     branch_id: Optional[str] = None
     department_id: Optional[str] = None
+    travel_mode: Optional[str] = None  # two_wheeler | car (travel allowance rate)
 
 
 class ReassignIn(BaseModel):
@@ -252,6 +253,10 @@ async def update_user(user_id: str, body: UpdateUserIn, ctx: Ctx = Depends(get_c
         update["phone"] = normalize_phone(changes["phone"])
     if "employee_code" in changes:
         update["employee_code"] = (changes["employee_code"] or "").strip() or None
+    if "travel_mode" in changes:
+        if changes["travel_mode"] not in ("two_wheeler", "car"):
+            raise bad("Vehicle must be two_wheeler or car")
+        update["travel_mode"] = changes["travel_mode"]
     if {"branch_id", "department_id"} & changes.keys():
         await check_units(ctx, changes.get("branch_id"), changes.get("department_id"))
         for k in ("branch_id", "department_id"):

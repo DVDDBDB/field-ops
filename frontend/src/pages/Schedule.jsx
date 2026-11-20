@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight, FileUp, Plus, UserPlus, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, FileUp, Plus, Shuffle, UserPlus, X } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { useApi, useEmployees, useFilters, useSupervisorScope, useTeamFilter, useToday } from "@/lib/hooks";
@@ -13,6 +13,7 @@ import { CalendarDay } from "@/components/schedule/CalendarDay";
 import { CalendarWeek } from "@/components/schedule/CalendarWeek";
 import { ImportDialog } from "@/components/ImportDialog";
 import { MeetingDialog } from "@/components/MeetingDialog";
+import { WorkloadDialog } from "@/components/WorkloadDialog";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -105,6 +106,7 @@ export default function Schedule() {
   const [bulkResult, setBulkResult] = useState(null);
   const [newOpen, setNewOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
+  const [workloadOpen, setWorkloadOpen] = useState(false);
 
   const empRows = useMemo(() => (emps.data?.items || []).filter((u) => !team || team(u.id)).filter((u) => !f.get("employee_id") || u.id === f.get("employee_id")), [emps.data, team, f]);
   const items = useMemo(() => {
@@ -178,6 +180,7 @@ export default function Schedule() {
         subtitle={cal === "day" ? dayLabel(date, { weekday: "long", day: "numeric", month: "long", year: "numeric" }) : `${dayLabel(from)} – ${dayLabel(to)}`}
         actions={
           <>
+            <Button variant="outline" onClick={() => setWorkloadOpen(true)} data-testid="schedule-balance-workload-button"><Shuffle className="h-4 w-4" /> Balance workload</Button>
             <Button variant="outline" onClick={() => setImportOpen(true)} data-testid="schedule-import-button"><FileUp className="h-4 w-4" /> Import</Button>
             <Button onClick={() => setNewOpen(true)} data-testid="schedule-new-meeting-button"><Plus className="h-4 w-4" /> New meeting</Button>
           </>
@@ -258,6 +261,7 @@ export default function Schedule() {
       </Modal>
       <MeetingDialog open={newOpen} onOpenChange={setNewOpen} />
       <ImportDialog open={importOpen} onOpenChange={setImportOpen} defaultKind="meetings" />
+      <WorkloadDialog open={workloadOpen} onOpenChange={setWorkloadOpen} />
     </div>
   );
 }
